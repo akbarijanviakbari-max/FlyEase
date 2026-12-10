@@ -236,7 +236,7 @@
                             
                             <!-- Check-in Status -->
                             <td class="px-5 py-3.5">
-                                @if($booking->checkin_status == 'Checked-in')
+                                @if(in_array(strtolower(str_replace('-', ' ', $booking->checkin_status ?? '')), ['checked in']))
                                     <span class="badge-success text-[10px]">
                                         Checked-in
                                     </span>

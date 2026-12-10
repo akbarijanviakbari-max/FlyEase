@@ -118,7 +118,18 @@
                     </div>
                 @endif
 
-                <form method="POST" action="{{ route('login.process') }}" class="space-y-5">
+                @if($errors->any())
+                    <div class="bg-[#FEF2F2] text-[#991B1B] border border-[#FECACA] p-4 rounded-xl text-sm mb-6 space-y-1">
+                        @foreach($errors->all() as $err)
+                            <div class="flex items-center gap-2">
+                                <i class="bi bi-exclamation-circle-fill text-rose-600"></i>
+                                <span>{{ $err }}</span>
+                            </div>
+                        @endforeach
+                    </div>
+                @endif
+
+                <form method="POST" action="{{ route('login.process') }}" autocomplete="off" class="space-y-5">
                     @csrf
                     <div>
                         <label class="block text-xs font-bold text-[#1E1118] uppercase tracking-wider mb-2">
@@ -128,7 +139,8 @@
                             <span class="absolute inset-y-0 left-0 pl-4 flex items-center text-[#64585E]">
                                 <i class="bi bi-envelope"></i>
                             </span>
-                            <input type="email" name="Email" required placeholder="name@domain.com"
+                            <input type="email" name="Email" id="login_email" value="{{ old('Email') }}" required placeholder="name@domain.com"
+                                   autocomplete="off" readonly onfocus="this.removeAttribute('readonly');"
                                    class="w-full luxury-input pl-11 pr-4 py-3.5 rounded-xl text-sm font-medium">
                         </div>
                     </div>
@@ -138,7 +150,7 @@
                             <label class="block text-xs font-bold text-[#1E1118] uppercase tracking-wider">
                                 Password
                             </label>
-                            <a href="#" class="text-xs font-semibold text-[#DA291C] hover:text-[#B91C1C]">
+                            <a href="{{ route('password.request') }}" class="text-xs font-semibold text-[#DA291C] hover:text-[#B91C1C]">
                                 Forgot password?
                             </a>
                         </div>
@@ -146,10 +158,30 @@
                             <span class="absolute inset-y-0 left-0 pl-4 flex items-center text-[#64585E]">
                                 <i class="bi bi-lock"></i>
                             </span>
-                            <input type="password" name="Password" required placeholder="••••••••"
-                                   class="w-full luxury-input pl-11 pr-4 py-3.5 rounded-xl text-sm font-medium">
+                            <input type="password" name="Password" id="login_password" required placeholder="••••••••"
+                                   autocomplete="new-password" readonly onfocus="this.removeAttribute('readonly');"
+                                   class="w-full luxury-input pl-11 pr-11 py-3.5 rounded-xl text-sm font-medium">
+                            <button type="button" onclick="togglePasswordVisibility('login_password', this)" aria-label="Toggle password visibility"
+                                    class="absolute inset-y-0 right-0 pr-4 flex items-center text-[#64585E] hover:text-[#2D0A1E] transition-colors cursor-pointer">
+                                <i class="bi bi-eye"></i>
+                            </button>
                         </div>
                     </div>
+
+                    <script>
+                        function togglePasswordVisibility(inputId, btn) {
+                            const input = document.getElementById(inputId);
+                            const icon = btn ? btn.querySelector('i') : null;
+                            if (!input) return;
+                            if (input.type === 'password') {
+                                input.type = 'text';
+                                if (icon) { icon.classList.remove('bi-eye'); icon.classList.add('bi-eye-slash'); }
+                            } else {
+                                input.type = 'password';
+                                if (icon) { icon.classList.remove('bi-eye-slash'); icon.classList.add('bi-eye'); }
+                            }
+                        }
+                    </script>
 
                     <div class="pt-2">
                         <button type="submit" 

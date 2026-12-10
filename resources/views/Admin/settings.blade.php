@@ -1,4 +1,4 @@
-@extends('layouts.admin')
+@extends('Layouts.admin')
 
 @section('content')
 <div class="space-y-6 animate-fadeIn max-w-5xl mx-auto"> 
@@ -10,7 +10,7 @@
         </div>
     </div>
 
-    <form action="{{ route('admin.settings') }}" method="POST" class="space-y-6">
+    <form action="{{ route('admin.settings.update') }}" method="POST" class="space-y-6">
         @csrf
 
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">

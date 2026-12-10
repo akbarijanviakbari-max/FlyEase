@@ -44,8 +44,8 @@ class AdminController extends Controller
             ]);
             \App\Models\Notification::create([
                 'type' => 'Warning',
-                'title' => 'Flight QR-789 Delayed',
-                'message' => 'Qatar Airways Flight QR-789 delayed by 30 mins due to weather conditions.',
+                'title' => 'Flight FE-204 Delayed',
+                'message' => 'FlyEase Express Flight FE-204 delayed by 30 mins due to weather conditions.',
             ]);
             \App\Models\Notification::create([
                 'type' => 'Alert',
@@ -177,17 +177,17 @@ class AdminController extends Controller
         if (count($liveFlightsArray) < 5) {
             $dummyRoutes = [
                 ['Mumbai', 'Delhi', 'FlyEase Air (Airbus A321)', 'Scheduled', 'G04', 'T2'],
-                ['Dubai', 'Mumbai', 'Emirates (Boeing 777)', 'Boarding', 'G12', 'T3'],
-                ['London', 'Mumbai', 'British Airways (Boeing 787)', 'Departed', 'G02', 'T1'],
-                ['Singapore', 'Mumbai', 'Singapore Airlines (Airbus A350)', 'Delayed', 'G08', 'T2'],
-                ['Mumbai', 'New York', 'United (Boeing 777)', 'Scheduled', 'G11', 'T2'],
+                ['Delhi', 'Bengaluru', 'FlyEase Premium (Boeing 777)', 'Boarding', 'G12', 'T3'],
+                ['Mumbai', 'Goa', 'FlyEase Express (Airbus A320neo)', 'Departed', 'G02', 'T1'],
+                ['Hyderabad', 'Chennai', 'FlyEase Prime (Airbus A321LR)', 'Delayed', 'G08', 'T2'],
+                ['Delhi', 'Mumbai', 'FlyEase Global (Boeing 787-9)', 'Scheduled', 'G11', 'T2'],
             ];
             $index = 0;
             while (count($liveFlightsArray) < 5 && $index < count($dummyRoutes)) {
                 $route = $dummyRoutes[$index];
                 $depTime = now()->addHours($index * 2 + 1)->format('Y-m-d H:i');
                 $liveFlightsArray[] = [
-                    'flight_number' => 'FL-' . rand(100, 999),
+                    'flight_number' => 'FE-' . (100 + $index * 11),
                     'aircraft' => $route[2],
                     'route' => $route[0] . ' → ' . $route[1],
                     'departure_time' => $depTime,
@@ -292,9 +292,16 @@ public function editFleet($id) {
 // Update Logic (POST)
 public function updateFleet(Request $request, $id) {
     $aircraft = \App\Models\Aircraft::findOrFail($id);
+
+    $request->validate([
+        'tail_id' => 'required|unique:aircraft,tail_id,' . $id,
+        'carrier_name' => 'required|string|max:255',
+        'model' => 'required|string|max:255',
+        'capacity' => 'required|numeric|min:10|max:850',
+    ]);
     
     $aircraft->update([
-        'carrier_name' => $request->carrier_name,
+        'airline_name' => $request->carrier_name,
         'tail_id'      => $request->tail_id,
         'model'        => $request->model,
         'capacity'     => $request->capacity,
@@ -311,7 +318,7 @@ public function deleteFleet($id) {
     return back()->with('msg', 'Aircraft Removed from Active Inventory');
 }
     public function createAircraft(){
-        return view('admin.addAircraft');
+        return view('Admin.addAircraft');
     }
 
     public function storeAircraft(Request $req) {
@@ -331,7 +338,7 @@ public function deleteFleet($id) {
         'status' => $req->status , // Default status
     ]);
     AuditLog::create([
-    'actor' => 'Admin_AD',
+    'actor' => auth()->user()->name ?? 'Admin_AD',
     'action_category' => 'FLEET_MGT',
     'description' => "Registered new aircraft in fleet: " . $req->tail_id . " (" . $req->model . ")",
     'ip_address' => $req->ip(),
@@ -360,7 +367,7 @@ public function deleteFleet($id) {
         }
 
         $airport = $query->get()->toArray();
-        return view('admin.directory', compact('airport', 'search', 'status'));
+        return view('Admin.directory', compact('airport', 'search', 'status'));
     }
 
     // Show Edit Page
@@ -372,7 +379,15 @@ public function editAirport($id) {
 // Update Logic (POST)
 public function updateAirport(Request $request, $id) {
     $airport = \App\Models\Airport::findOrFail($id);
-    $airport->update($request->all());
+    $request->validate([
+        'icao_code' => 'required|unique:airport,icao_code,' . $id,
+        'name' => 'required|string|max:255',
+        'city' => 'required|string|max:255',
+        'country' => 'required|string|max:255',
+    ]);
+    $airport->update($request->only([
+        'icao_code', 'name', 'city', 'country', 'region', 'timezone', 'terminals', 'daily_flights', 'status', 'hub_type'
+    ]));
     return redirect()->route('admin.directory')->with('msg', 'Hub Infrastructure Updated');
 }
 
@@ -384,7 +399,7 @@ public function deleteAirport($id) {
 }
 
      public function createAirport(){
-        return view('admin.addAirport');
+        return view('Admin.addAirport');
     }
 
     public function storeAirport(Request $req) {
@@ -409,10 +424,10 @@ public function deleteAirport($id) {
     ]);
 
    AuditLog::create([
-    'actor' => 'Admin_AD',
+    'actor' => auth()->user()->name ?? 'Admin_AD',
     'action_category' => 'AIRPORT_MGT',
-    'description' => "Added new airport: " . $req->city, // Changed to $req
-    'ip_address' => $req->ip(), // Changed to $req
+    'description' => "Added new airport: " . $req->city,
+    'ip_address' => $req->ip(),
 ]);
 
     return redirect()->route('admin.directory')->with('msg', 'New Airport Added!');
@@ -455,13 +470,17 @@ public function storeFlight(Request $req)
         'status' => $req->status ?? 'Scheduled',
     ]);
 
+    $depAirport = Airport::find($req->departure_airport_id);
+    $arrAirport = Airport::find($req->arrival_airport_id);
+    $aircraftRec = Aircraft::find($req->aircraft_id);
+
     AuditLog::create([
-    'actor' => 'Admin_AD',
-    'action_category' => 'FLIGHT_SCHED',
-    'description' => "Scheduled New Flight: " . $req->flight_number . " ({$req->airline_name}) from {$req->from} to {$req->to}",
-    'ip_address' => $req->ip(),
-]);
-    return redirect()->route('admin.flights')->with('success', 'New route initialized!');
+        'actor' => auth()->user()->name ?? 'Admin_AD',
+        'action_category' => 'FLIGHT_SCHED',
+        'description' => "Scheduled New Flight: {$req->flight_number} (" . ($aircraftRec->airline_name ?? 'FlyEase') . ") from " . ($depAirport->icao_code ?? 'DEP') . " to " . ($arrAirport->icao_code ?? 'ARR'),
+        'ip_address' => $req->ip(),
+    ]);
+    return redirect()->route('admin.flights')->with('msg', 'New route initialized!');
 }
 public function editFlight($id) {
     $flight = \App\Models\Flight::findOrFail($id);
@@ -475,6 +494,16 @@ public function editFlight($id) {
 
 public function updateFlight(Request $request, $id) {
     $flight = \App\Models\Flight::findOrFail($id);
+
+    $request->validate([
+        'flight_number' => 'required|unique:flight,flight_number,' . $id,
+        'departure_id' => 'required|different:arrival_id',
+        'arrival_id' => 'required',
+        'aircraft_id' => 'required',
+        'departure_time' => 'required|date',
+        'arrival_time' => 'required|date|after:departure_time',
+        'price' => 'required|numeric|min:500',
+    ]);
     
     $flight->update([
         'flight_number' => $request->flight_number,
@@ -484,6 +513,9 @@ public function updateFlight(Request $request, $id) {
         'departure_time' => $request->departure_time,
         'arrival_time' => $request->arrival_time,
         'price' => $request->price,
+        'gate' => $request->input('gate', $flight->gate),
+        'terminal' => $request->input('terminal', $flight->terminal),
+        'status' => $request->input('status', $flight->status),
     ]);
 
     return redirect()->route('admin.flights')->with('msg', 'Flight Path Recalibrated');
@@ -495,12 +527,12 @@ public function deleteFlight($id) {
     // Delete dependent alerts
     \App\Models\Alert::where('flight_id', $id)->delete();
 
-    // Get dependent bookings to delete corresponding payment transactions
-    $bookingIds = \App\Models\Bookings::where('flight_id', $id)->pluck('id');
+    // Get dependent bookings (direct + connecting second leg) to delete corresponding payment transactions
+    $bookingIds = \App\Models\Bookings::where('flight_id', $id)->orWhere('second_flight_id', $id)->pluck('id');
     \App\Models\PaymentTransaction::whereIn('booking_id', $bookingIds)->delete();
 
     // Delete bookings (this cascades to baggage table due to raw SQL onDelete('cascade'))
-    \App\Models\Bookings::where('flight_id', $id)->delete();
+    \App\Models\Bookings::whereIn('id', $bookingIds)->delete();
 
     // Unlink references in activity logs to avoid null pointer issues or if they are loose
     \App\Models\ManagerActivity::where('flight_id', $id)->update(['flight_id' => null]);
@@ -518,8 +550,8 @@ public function maintenance() {
         ->get()
         ->toArray();
 
-    // Use the same grounded count logic here for the orange badge
-    $groundedCount = Aircraft::where('status', 'Maintenance')->count();
+    // Count aircraft in Maintenance or Grounded status
+    $groundedCount = Aircraft::whereIn('status', ['Maintenance', 'MAINTENANCE', 'Grounded', 'GROUNDED'])->count();
 
     return view('Admin.maintenance', compact('logs', 'groundedCount'));
 }
@@ -549,34 +581,36 @@ public function storeMaintenanceLog(Request $req) {
     $aircraft->save();
 
     AuditLog::create([
-        'actor' => 'Admin_AD', 
+        'actor' => auth()->user()->name ?? 'Admin_AD', 
         'action_category' => 'FLEET_MGT',
         'description' => "Grounded aircraft {$aircraft->tail_id} for maintenance",
         'ip_address' => $req->ip(),
     ]);
 
-    return redirect()->route('admin.maintenance')->with('success', 'Unit Grounded.');
+    return redirect()->route('admin.maintenance')->with('msg', 'Unit Grounded.');
 }
 public function settings() {
     // Get settings and turn them into a simple key => value array
     $settings = GlobalSettings::pluck('setting_value', 'setting_key')->toArray();
-    return view('admin.settings', compact('settings'));
+    return view('Admin.settings', compact('settings'));
 }
 public function updateSettings(Request $req)
 {
+    $settingsInput = $req->input('settings', []);
+    $settingsInput['auto_ground'] = isset($settingsInput['auto_ground']) ? '1' : '0';
+    $settingsInput['maintenance_mode'] = isset($settingsInput['maintenance_mode']) ? '1' : '0';
+
     // The 'settings' array comes from your Blade names: settings[key_name]
-    foreach ($req->settings as $key => $value) {
-        
-        // This looks for the key; if found, updates value. If not found, creates it.
+    foreach ($settingsInput as $key => $value) {
         GlobalSettings::updateOrCreate(
             ['setting_key' => $key],
-            ['setting_value' => $value]
+            ['setting_value' => $value ?? '']
         );
     }
 
     // Record this major system change in your Audit Logs
     AuditLog::create([
-        'actor' => 'Admin_AD', 
+        'actor' => auth()->user()->name ?? 'Admin_AD', 
         'action_category' => 'SYSTEM_CONFIG',
         'description' => "Synchronized global system configuration and pricing multipliers",
         'ip_address' => $req->ip(),
@@ -587,12 +621,12 @@ public function updateSettings(Request $req)
 public function audit() {
     // Get the latest logs first
    $logs = AuditLog::latest()->get()->toArray();
-    return view('admin.audit', compact('logs'));
+    return view('Admin.audit', compact('logs'));
 }
 public function managemanagers(){
     $managers = User::where('user_type', '2')->get()->toArray();
 
-    return view('admin.managers', compact('managers'));
+    return view('Admin.managers', compact('managers'));
 }
 // Inside AdminController.php
 
@@ -618,7 +652,7 @@ public function storeManager(Request $request) {
 
     // 3. Log the action in your Audit Logs
     AuditLog::create([
-        'actor' => 'Admin_AD',
+        'actor' => auth()->user()->name ?? 'Admin_AD',
         'action_category' => 'STAFF_MGT',
         'description' => "Assigned {$request->name} as Manager for {$request->hub} Hub",
         'ip_address' => $request->ip(),
@@ -646,15 +680,19 @@ public function deleteManager($id)
 public function updateManager(Request $request, $id)
 {
     $manager = \App\Models\User::findOrFail($id);
+
+    $request->validate([
+        'name' => 'required|string|max:255',
+        'email' => 'required|email|unique:users,email,' . $id,
+    ]);
     
-    // Update the record with the form data
-    $manager->update($request->all());
+    $manager->update($request->only(['name', 'email', 'contact', 'hub']));
 
     return redirect()->route('admin.managers')->with('msg', 'Manager updated successfully!');
 }
 public function managecustomers(){
     $customers = User::where('user_type', '1')->get()->toArray();
-    return view('admin.customers', compact('customers'));
+    return view('Admin.customers', compact('customers'));
 }
 // 1. Show the Edit Page
 public function editCustomer($id) {
@@ -665,12 +703,19 @@ public function editCustomer($id) {
 // 2. Process the Update
 public function updateCustomer(Request $request, $id) {
     $customer = \App\Models\User::findOrFail($id);
+
+    $request->validate([
+        'name' => 'required|string|max:255',
+        'email' => 'required|email|unique:users,email,' . $id,
+        'credits' => 'nullable|numeric|min:0',
+    ]);
     
     $customer->name = $request->name;
     $customer->email = $request->email;
-    $customer->contact = $request->contact;
-    // Update credits if you decide to add that field
-    if($request->has('credits')) {
+    if ($request->has('contact')) {
+        $customer->contact = $request->contact;
+    }
+    if ($request->has('credits')) {
         $customer->credits = $request->credits;
     }
     
@@ -698,6 +743,10 @@ public function manageBookings() {
 
 public function cancelBooking($id) {
     $booking = Bookings::findOrFail($id);
+    if ($booking->boarding_status === 'Cancelled') {
+        return back()->with('error', 'This booking is already cancelled.');
+    }
+
     $user = $booking->user_id ? User::find($booking->user_id) : null;
 
     // DYNAMIC: Get the refund fee percentage from settings
@@ -705,14 +754,22 @@ public function cancelBooking($id) {
     $refundFeePct = (float) ($settings['refund_fee_pct'] ?? 20);
 
     $refundMultiplier = (100 - $refundFeePct) / 100;
-    $refundAmount = $booking->price_paid * $refundMultiplier;
+    $refundAmount = round($booking->price_paid * $refundMultiplier, 2);
 
     if ($user) {
         $user->increment('credits', $refundAmount);
         $user->update(['refund_balance' => $refundAmount]);
     }
 
-    $booking->update(['boarding_status' => 'Cancelled']);
+    $booking->update([
+        'boarding_status' => 'Cancelled',
+        'checkin_status' => 'Cancelled',
+    ]);
+
+    \App\Models\PaymentTransaction::where('booking_id', $booking->id)->update([
+        'payment_status' => 'Refunded',
+        'refund_status' => 'Refunded',
+    ]);
 
     AuditLog::create([
         'actor' => auth()->user()->name,
@@ -805,6 +862,18 @@ public function bookFlightPassengerForm(Request $request, $id) {
 
 public function bookFlightProcess(Request $request, $id) {
     $flight = Flight::findOrFail($id);
+
+    $requestedSeats = array_column($request->passengers ?? [], 'seat');
+    $alreadyBooked = Bookings::where('flight_id', $id)
+        ->whereIn('seat_number', $requestedSeats)
+        ->where('boarding_status', '!=', 'Cancelled')
+        ->pluck('seat_number')
+        ->toArray();
+
+    if (!empty($alreadyBooked)) {
+        return back()->with('error', 'Seat(s) ' . implode(', ', $alreadyBooked) . ' are already booked. Please select available seats.');
+    }
+
     $discountPercent = (float) session('applied_coupon.percent', 0);
     $settings = GlobalSettings::pluck('setting_value', 'setting_key')->toArray();
 
@@ -831,7 +900,7 @@ public function bookFlightProcess(Request $request, $id) {
         $subtotal += $baggageFee;
 
         $discountAmount = ($subtotal * $discountPercent) / 100;
-        $finalPrice = $subtotal - $discountAmount;
+        $finalPrice = max(500, round($subtotal - $discountAmount, 2));
 
         $targetUserId = auth()->id();
         if (!empty($data['user_id'])) {
@@ -839,15 +908,32 @@ public function bookFlightProcess(Request $request, $id) {
         }
         $targetUser = User::find($targetUserId);
 
+        $extraBaggageLabel = match((int) $baggageFee) {
+            1200 => '10kg',
+            2500 => '20kg',
+            default => '0kg',
+        };
+
+        $mealLabel = match($data['meal'] ?? 'none') {
+            'veg' => 'Veg Hindu Meal (AVML)',
+            'nonveg' => 'Non-Vegetarian Platter (NVML)',
+            'asian' => 'Jain Vegetarian Meal (VJML)',
+            default => 'Standard Airline Meal',
+        };
+
         $newBooking = Bookings::create([
             'flight_id'       => $id,
             'user_id'         => $targetUserId,
             'passenger_name'  => $data['name'],
             'passenger_email' => $data['email'] ?? $targetUser->email ?? auth()->user()->email,
+            'passport_number' => $data['id_number'] ?? null,
+            'meal_preference' => $mealLabel,
+            'extra_baggage'   => $extraBaggageLabel,
             'seat_number'     => $data['seat'], 
             'pnr_code'        => 'FLY-' . strtoupper(bin2hex(random_bytes(2))),
             'ticket_number'   => 'TK-' . rand(100000, 999999),
-            'boarding_status' => 'Awaiting',
+            'boarding_status' => 'Confirmed',
+            'checkin_status'  => 'Awaiting',
             'class'           => $class,
             'price_paid'      => $finalPrice,
         ]);

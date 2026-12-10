@@ -226,7 +226,7 @@
                 <div>
                     <div class="flex items-center gap-2 mb-2">
                         <span class="text-xs font-bold uppercase tracking-wider text-[#2D0A1E]">Web Check-In Status:</span>
-                        <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider {{ $booking->checkin_status === 'Checked In' ? 'bg-emerald-100 text-emerald-800 border border-emerald-200' : 'bg-amber-100 text-amber-800 border border-amber-200' }}">
+                        <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider {{ in_array(strtolower(str_replace('-', ' ', $booking->checkin_status ?? '')), ['checked in']) ? 'bg-emerald-100 text-emerald-800 border border-emerald-200' : 'bg-amber-100 text-amber-800 border border-amber-200' }}">
                             {{ $booking->checkin_status }}
                         </span>
                     </div>

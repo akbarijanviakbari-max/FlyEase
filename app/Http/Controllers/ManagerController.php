@@ -65,7 +65,7 @@ class ManagerController extends Controller
         })->where('boarding_status', '!=', 'Cancelled')->count();
 
         // Checked-in passengers
-        $checkedInCount = Bookings::where('checkin_status', 'Checked-in')->count();
+        $checkedInCount = Bookings::whereIn('checkin_status', ['Checked-in', 'Checked In', 'Checked-In'])->count();
 
         // Revenue today (bookings created today)
         $revenueToday = Bookings::whereDate('created_at', now()->today())
@@ -313,8 +313,12 @@ class ManagerController extends Controller
             'checkin_status' => 'Cancelled'
         ]);
 
-        // Release bags
-        Baggage::where('booking_id', $booking->id)->update(['status' => 'Lost']);
+        // Release bags & update payment status
+        Baggage::where('booking_id', $booking->id)->update(['status' => 'Unloaded']);
+        \App\Models\PaymentTransaction::where('booking_id', $booking->id)->update([
+            'payment_status' => 'Refunded',
+            'refund_status' => 'Refunded',
+        ]);
 
         $message = "Cancelled Booking for PNR {$booking->pnr_code} (Passenger: {$booking->passenger_name}). Refund of ₹" . number_format($refundAmount) . " processed.";
         $this->logAction('Booking Cancelled', $booking->flight_id, $booking->id, $message);
@@ -416,7 +420,7 @@ class ManagerController extends Controller
     public function checkinShow(Request $request)
     {
         $checkedInList = Bookings::with('flight')
-            ->where('checkin_status', 'Checked-in')
+            ->whereIn('checkin_status', ['Checked-in', 'Checked In', 'Checked-In'])
             ->where('boarding_status', '!=', 'Cancelled')
             ->orderBy('updated_at', 'desc')
             ->get();
@@ -514,10 +518,44 @@ class ManagerController extends Controller
         return back()->with('msg', "Check-in undone successfully for {$booking->passenger_name}.");
     }
 
+    public function checkinSearch(Request $request)
+    {
+        return $this->checkinShow($request);
+    }
+
+    public function seatSelection($id)
+    {
+        return $this->editBooking($id);
+    }
+
+    public function swapSeat(Request $request, $id)
+    {
+        $request->validate([
+            'seat_number' => 'required|string',
+        ]);
+
+        $booking = Bookings::findOrFail($id);
+        $seatTaken = Bookings::where('flight_id', $booking->flight_id)
+            ->where('seat_number', $request->seat_number)
+            ->where('boarding_status', '!=', 'Cancelled')
+            ->where('id', '!=', $booking->id)
+            ->exists();
+
+        if ($seatTaken) {
+            return back()->with('error', "Seat {$request->seat_number} is already occupied.");
+        }
+
+        $oldSeat = $booking->seat_number;
+        $booking->update(['seat_number' => $request->seat_number]);
+        $this->logAction('Seat Swapped', $booking->flight_id, $booking->id, "Swapped seat for PNR {$booking->pnr_code}: {$oldSeat}➔{$request->seat_number}");
+
+        return back()->with('msg', "Seat updated to {$request->seat_number}.");
+    }
+
     public function performBoarding(Request $request, $id)
     {
         $booking = Bookings::findOrFail($id);
-        if ($booking->checkin_status !== 'Checked-in') {
+        if (!in_array(strtolower(str_replace('-', ' ', $booking->checkin_status ?? '')), ['checked in'])) {
             return back()->with('error', 'Passenger must check-in before boarding call.');
         }
 
@@ -728,7 +766,7 @@ class ManagerController extends Controller
         $cancellationsCount = Bookings::whereBetween('created_at', [$startDate, $endDate])
             ->where('boarding_status', 'Cancelled')->count();
 
-        $checkedInCount = Bookings::where('checkin_status', 'Checked-in')->count();
+        $checkedInCount = Bookings::whereIn('checkin_status', ['Checked-in', 'Checked In', 'Checked-In'])->count();
         $boardedCount = Bookings::where('boarding_status', 'Boarded')->count();
 
         // Delay stats (delayed flights)
@@ -832,7 +870,7 @@ class ManagerController extends Controller
             $totalSeats = $selectedFlight->aircraft->capacity ?? 60;
             $bookedSeats = Bookings::where('flight_id', $selected_id)->where('boarding_status', '!=', 'Cancelled')->count();
             $availSeats = max(0, $totalSeats - $bookedSeats);
-            $checkedInCount = Bookings::where('flight_id', $selected_id)->where('checkin_status', 'Checked-in')->count();
+            $checkedInCount = Bookings::where('flight_id', $selected_id)->whereIn('checkin_status', ['Checked-in', 'Checked In', 'Checked-In'])->count();
             $boardedCount = Bookings::where('flight_id', $selected_id)->where('boarding_status', 'Boarded')->count();
 
             // Perform CSV Export if requested

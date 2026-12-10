@@ -97,17 +97,15 @@ class HomeController extends Controller
                         ->get();
         }
 
-        // Deduplicate flight cards so each listed flight shows a distinct route/schedule
+        // Deduplicate by flight number so every scheduled flight (including newly added Admin flights) appears
         $distinct = collect();
         $seen = [];
 
         foreach ($flights as $f) {
-            $depCode = $f->departureAirport->icao_code ?? ($f->departure_airport_id ?? 'DEP');
-            $arrCode = $f->arrivalAirport->icao_code ?? ($f->arrival_airport_id ?? 'ARR');
-            $routeKey = strtoupper("{$depCode}-{$arrCode}");
+            $flightKey = strtoupper(trim($f->flight_number ?? (string) $f->id));
 
-            if (!isset($seen[$routeKey])) {
-                $seen[$routeKey] = true;
+            if (!isset($seen[$flightKey])) {
+                $seen[$flightKey] = true;
 
                 // Replace any third-party airline carrier with FlyEase branding
                 if ($f->aircraft) {
@@ -341,8 +339,12 @@ class HomeController extends Controller
             return response()->json(['success' => false, 'message' => 'Booking not found.'], 404);
         }
 
-        $booking->checkin_status = 'Checked In';
-        if ($booking->boarding_status !== 'Cancelled') {
+        if ($booking->boarding_status === 'Cancelled') {
+            return response()->json(['success' => false, 'message' => 'Cannot check in: Booking is cancelled.'], 422);
+        }
+
+        $booking->checkin_status = 'Checked-in';
+        if ($booking->boarding_status !== 'Boarded') {
             $booking->boarding_status = 'Confirmed';
         }
         $booking->save();
@@ -396,9 +398,11 @@ class HomeController extends Controller
         return response()->json([
             'success' => true,
             'flight' => [
+                'id' => $flight->id,
                 'flight_number' => $flight->flight_number,
                 'airline' => $flight && $flight->aircraft ? $this->sanitizeFlyEaseAirline($flight->aircraft) : 'FlyEase Premium',
                 'aircraft' => $flight->aircraft->model ?? 'Airbus A320neo',
+                'price' => round($flight->price),
                 'origin_code' => $flight->departureAirport->icao_code ?? 'BOM',
                 'origin_city' => $flight->departureAirport->city ?? 'Mumbai',
                 'dest_code' => $flight->arrivalAirport->icao_code ?? 'DEL',
@@ -540,6 +544,13 @@ class HomeController extends Controller
 
         $flight = Flight::with(['departureAirport', 'arrivalAirport', 'aircraft'])->findOrFail($request->flight_id);
 
+        if ($flight->available_seats <= 0) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Sorry, this flight is currently sold out.',
+            ], 422);
+        }
+
         // Class multiplier
         $travelClass = $request->input('travel_class', 'Economy');
         $classMultiplier = match (strtolower($travelClass)) {
@@ -548,19 +559,21 @@ class HomeController extends Controller
             default => 1.0,
         };
 
-        // Fare Tier multiplier
+        // Fare Tier multiplier (consistent across Value 1.0x, Classic 1.25x, Flex 1.75x)
         $fareTier = $request->input('fare_tier', 'Value');
         $tierMultiplier = match (strtolower($fareTier)) {
             'classic' => 1.25,
-            'flex', 'business' => 1.6,
+            'flex', 'business' => 1.75,
             default => 1.0,
         };
 
-        // Extra Baggage calculation
-        $extraBaggage = $request->input('extra_baggage', '0kg');
+        // Extra Baggage calculation (normalize '+5kg' / '5kg')
+        $rawBaggage = trim($request->input('extra_baggage', '0kg'));
+        $extraBaggage = ltrim(strtolower($rawBaggage), '+');
         $baggageFee = match ($extraBaggage) {
             '5kg' => 1200,
             '10kg' => 2200,
+            '15kg' => 3200,
             default => 0,
         };
 
@@ -568,7 +581,7 @@ class HomeController extends Controller
         $mealPreference = $request->input('meal_preference', 'Veg Hindu Meal (AVML)');
 
         // Payment Method
-        $paymentMethod = $request->input('payment_method', 'Wallet');
+        $paymentMethod = $request->input('payment_method', 'Card');
 
         $basePrice = ($flight->price * $classMultiplier * $tierMultiplier) + $baggageFee;
 
@@ -583,30 +596,36 @@ class HomeController extends Controller
 
         // Promo code discount
         $promoCode = strtoupper(trim($request->input('promo_code', '')));
+        $appliedCoupon = null;
         if (!empty($promoCode)) {
-            $coupon = Coupon::where('code', $promoCode)->where('is_active', true)->first();
-            if ($coupon) {
-                $discountPct += $coupon->discount_percentage;
-                $coupon->increment('used_count');
+            $appliedCoupon = Coupon::where('code', $promoCode)
+                ->where('is_active', true)
+                ->where(function ($q) {
+                    $q->whereNull('expiry_date')->orWhere('expiry_date', '>=', now());
+                })
+                ->whereRaw('used_count < usage_limit')
+                ->first();
+            if ($appliedCoupon) {
+                $discountPct += $appliedCoupon->discount_percentage;
             }
         }
 
+        $discountPct = min($discountPct, 50);
         $finalPrice = max(500, round($basePrice * (1 - ($discountPct / 100)), 2));
 
-        // Generate unique 6-character alphanumeric PNR (e.g. FE8K2P)
-        $charset = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
-        do {
-            $pnr = 'FE' . substr(str_shuffle($charset), 0, 4);
-        } while (Bookings::where('pnr_code', $pnr)->exists());
-
-        // Generate ticket number
-        $ticketNo = 'TK-' . ($flight->flight_number) . '-' . rand(1000, 9999);
-
-        // Pick or generate seat
+        // Pick or validate seat
         $occupiedSeats = Flight::getOccupiedSeats($flight->id);
-        $assignedSeat = strtoupper(trim($request->input('seat_number', '')));
+        $requestedSeat = strtoupper(trim($request->input('seat_number', '')));
 
-        if (empty($assignedSeat) || in_array($assignedSeat, $occupiedSeats)) {
+        if (!empty($requestedSeat) && in_array($requestedSeat, $occupiedSeats)) {
+            return response()->json([
+                'success' => false,
+                'message' => "Seat {$requestedSeat} has just been taken. Please select another available seat.",
+            ], 422);
+        }
+
+        $assignedSeat = $requestedSeat;
+        if (empty($assignedSeat)) {
             $rows = range(1, 28);
             $letters = ['A', 'B', 'C', 'D', 'E', 'F'];
             $assignedSeat = null;
@@ -622,18 +641,39 @@ class HomeController extends Controller
             if (!$assignedSeat) $assignedSeat = '14B';
         }
 
-        // Active user or fallback
-        $user = auth()->user() ?? User::where('user_type', 1)->first() ?? User::first();
-        $userId = $user ? $user->id : 1;
-
-        // Process Wallet deduction if selected
-        if ($paymentMethod === 'Wallet' && $user) {
-            if ($user->credits >= $finalPrice) {
-                $user->decrement('credits', $finalPrice);
-            } else {
-                $user->update(['credits' => 0]);
+        // Wallet validation & deduction
+        $user = auth()->user();
+        $isWalletPayment = in_array($paymentMethod, ['Wallet', 'Wallet Credits']);
+        if ($isWalletPayment) {
+            if (!$user) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Please sign in to pay using FlyEase Wallet Credits, or select Card / UPI.',
+                ], 422);
             }
+            if (($user->credits ?? 0) < $finalPrice) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Insufficient Wallet Credits (Balance: ₹' . number_format($user->credits ?? 0, 2) . '). Please select Card or UPI.',
+                ], 422);
+            }
+            $user->decrement('credits', $finalPrice);
         }
+
+        $userId = $user ? $user->id : 0;
+
+        if ($appliedCoupon) {
+            $appliedCoupon->increment('used_count');
+        }
+
+        // Generate unique 6-character alphanumeric PNR (e.g. FE8K2P)
+        $charset = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
+        do {
+            $pnr = 'FE' . substr(str_shuffle($charset), 0, 4);
+        } while (Bookings::where('pnr_code', $pnr)->exists());
+
+        // Generate ticket number
+        $ticketNo = 'TK-' . ($flight->flight_number) . '-' . rand(1000, 9999);
 
         $booking = Bookings::create([
             'flight_id' => $flight->id,

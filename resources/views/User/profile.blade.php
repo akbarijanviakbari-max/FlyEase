@@ -96,22 +96,55 @@
             <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
                 <div>
                     <label class="block text-[9px] font-bold uppercase text-[#4B4348] tracking-wider mb-1.5">Current Password</label>
-                    <input type="password" name="old_password" required 
-                           class="w-full bg-white border border-[#E2DDD5] rounded-xl px-4 py-3 text-xs font-bold text-[#181216] outline-none focus:border-[#2D0A1E] focus:ring-1 focus:ring-[#2D0A1E] transition">
+                    <div class="relative">
+                        <input type="password" name="old_password" id="user_old_password" required 
+                               class="w-full bg-white border border-[#E2DDD5] rounded-xl px-4 pr-10 py-3 text-xs font-bold text-[#181216] outline-none focus:border-[#2D0A1E] focus:ring-1 focus:ring-[#2D0A1E] transition">
+                        <button type="button" onclick="toggleProfilePassword('user_old_password', this)" aria-label="Toggle password visibility"
+                                class="absolute inset-y-0 right-0 pr-3.5 flex items-center text-[#7A7177] hover:text-[#2D0A1E] cursor-pointer">
+                            <i class="bi bi-eye"></i>
+                        </button>
+                    </div>
                 </div>
 
                 <div>
                     <label class="block text-[9px] font-bold uppercase text-[#4B4348] tracking-wider mb-1.5">New Password</label>
-                    <input type="password" name="new_password" required 
-                           class="w-full bg-white border border-[#E2DDD5] rounded-xl px-4 py-3 text-xs font-bold text-[#181216] outline-none focus:border-[#2D0A1E] focus:ring-1 focus:ring-[#2D0A1E] transition">
+                    <div class="relative">
+                        <input type="password" name="new_password" id="user_new_password" required 
+                               class="w-full bg-white border border-[#E2DDD5] rounded-xl px-4 pr-10 py-3 text-xs font-bold text-[#181216] outline-none focus:border-[#2D0A1E] focus:ring-1 focus:ring-[#2D0A1E] transition">
+                        <button type="button" onclick="toggleProfilePassword('user_new_password', this)" aria-label="Toggle password visibility"
+                                class="absolute inset-y-0 right-0 pr-3.5 flex items-center text-[#7A7177] hover:text-[#2D0A1E] cursor-pointer">
+                            <i class="bi bi-eye"></i>
+                        </button>
+                    </div>
                 </div>
 
                 <div>
                     <label class="block text-[9px] font-bold uppercase text-[#4B4348] tracking-wider mb-1.5">Confirm New Password</label>
-                    <input type="password" name="new_password_confirmation" required 
-                           class="w-full bg-white border border-[#E2DDD5] rounded-xl px-4 py-3 text-xs font-bold text-[#181216] outline-none focus:border-[#2D0A1E] focus:ring-1 focus:ring-[#2D0A1E] transition">
+                    <div class="relative">
+                        <input type="password" name="new_password_confirmation" id="user_confirm_password" required 
+                               class="w-full bg-white border border-[#E2DDD5] rounded-xl px-4 pr-10 py-3 text-xs font-bold text-[#181216] outline-none focus:border-[#2D0A1E] focus:ring-1 focus:ring-[#2D0A1E] transition">
+                        <button type="button" onclick="toggleProfilePassword('user_confirm_password', this)" aria-label="Toggle password visibility"
+                                class="absolute inset-y-0 right-0 pr-3.5 flex items-center text-[#7A7177] hover:text-[#2D0A1E] cursor-pointer">
+                            <i class="bi bi-eye"></i>
+                        </button>
+                    </div>
                 </div>
             </div>
+
+            <script>
+                function toggleProfilePassword(inputId, btn) {
+                    const input = document.getElementById(inputId);
+                    const icon = btn ? btn.querySelector('i') : null;
+                    if (!input) return;
+                    if (input.type === 'password') {
+                        input.type = 'text';
+                        if (icon) { icon.classList.remove('bi-eye'); icon.classList.add('bi-eye-slash'); }
+                    } else {
+                        input.type = 'password';
+                        if (icon) { icon.classList.remove('bi-eye-slash'); icon.classList.add('bi-eye'); }
+                    }
+                }
+            </script>
 
             <div class="flex justify-between items-center pt-2">
                 <a href="{{ route('logout') }}" class="text-[#DA291C] hover:text-[#B91C1C] text-xs font-bold uppercase tracking-wider flex items-center gap-1.5">

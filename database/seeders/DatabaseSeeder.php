@@ -182,6 +182,102 @@ class DatabaseSeeder extends Seeder
                 'timezone' => 'Asia/Kolkata',
                 'status' => 'Active',
             ],
+            [
+                'icao_code' => 'COK',
+                'name' => 'Cochin International Airport',
+                'city' => 'Kochi',
+                'country' => 'India',
+                'region' => 'Asia',
+                'hub_type' => 'International Hub',
+                'daily_flights' => 210,
+                'terminals' => 3,
+                'timezone' => 'Asia/Kolkata',
+                'status' => 'Active',
+            ],
+            [
+                'icao_code' => 'UDR',
+                'name' => 'Maharana Pratap Airport',
+                'city' => 'Udaipur',
+                'country' => 'India',
+                'region' => 'Asia',
+                'hub_type' => 'Tourism Hub',
+                'daily_flights' => 95,
+                'terminals' => 1,
+                'timezone' => 'Asia/Kolkata',
+                'status' => 'Active',
+            ],
+            [
+                'icao_code' => 'DXB',
+                'name' => 'Dubai International Airport',
+                'city' => 'Dubai',
+                'country' => 'UAE',
+                'region' => 'Middle East',
+                'hub_type' => 'International Hub',
+                'daily_flights' => 1100,
+                'terminals' => 3,
+                'timezone' => 'Asia/Dubai',
+                'status' => 'Active',
+            ],
+            [
+                'icao_code' => 'SIN',
+                'name' => 'Singapore Changi Airport',
+                'city' => 'Singapore',
+                'country' => 'Singapore',
+                'region' => 'Asia',
+                'hub_type' => 'International Hub',
+                'daily_flights' => 950,
+                'terminals' => 4,
+                'timezone' => 'Asia/Singapore',
+                'status' => 'Active',
+            ],
+            [
+                'icao_code' => 'LHR',
+                'name' => 'London Heathrow Airport',
+                'city' => 'London',
+                'country' => 'United Kingdom',
+                'region' => 'Europe',
+                'hub_type' => 'International Hub',
+                'daily_flights' => 1300,
+                'terminals' => 4,
+                'timezone' => 'Europe/London',
+                'status' => 'Active',
+            ],
+            [
+                'icao_code' => 'CDG',
+                'name' => 'Paris Charles de Gaulle Airport',
+                'city' => 'Paris',
+                'country' => 'France',
+                'region' => 'Europe',
+                'hub_type' => 'International Hub',
+                'daily_flights' => 450,
+                'terminals' => 3,
+                'timezone' => 'Europe/Paris',
+                'status' => 'Active',
+            ],
+            [
+                'icao_code' => 'DOH',
+                'name' => 'Hamad International Airport',
+                'city' => 'Doha',
+                'country' => 'Qatar',
+                'region' => 'Middle East',
+                'hub_type' => 'International Hub',
+                'daily_flights' => 700,
+                'terminals' => 2,
+                'timezone' => 'Asia/Qatar',
+                'status' => 'Active',
+            ],
+            [
+                'icao_code' => 'BKK',
+                'name' => 'Suvarnabhumi International Airport',
+                'city' => 'Bangkok',
+                'country' => 'Thailand',
+                'region' => 'Asia',
+                'hub_type' => 'International Hub',
+                'daily_flights' => 820,
+                'terminals' => 2,
+                'timezone' => 'Asia/Bangkok',
+                'status' => 'Active',
+            ],
         ];
 
         $airports = [];
@@ -229,15 +325,16 @@ class DatabaseSeeder extends Seeder
             );
         }
 
-        // 4. Seed 10-12 Realistic Indian Flight Routes (with future dates)
+        // 4. Seed 24 Realistic Domestic & International FlyEase Routes (with future dates)
         $now = Carbon::now();
         $tomorrow = $now->copy()->addDay();
         $day2 = $now->copy()->addDays(2);
         $day3 = $now->copy()->addDays(3);
         $day4 = $now->copy()->addDays(4);
+        $day5 = $now->copy()->addDays(5);
 
         $flightsData = [
-            // BOM -> DEL
+            // 1. BOM -> DEL
             [
                 'flight_number' => 'FE-101',
                 'aircraft_id' => $aircrafts[0]->id,
@@ -252,7 +349,7 @@ class DatabaseSeeder extends Seeder
                 'flight_boarding_status' => 'Scheduled',
                 'delay_status' => 'On Time',
             ],
-            // DEL -> BLR
+            // 2. DEL -> BLR
             [
                 'flight_number' => 'FE-204',
                 'aircraft_id' => $aircrafts[1]->id,
@@ -267,7 +364,7 @@ class DatabaseSeeder extends Seeder
                 'flight_boarding_status' => 'Scheduled',
                 'delay_status' => 'On Time',
             ],
-            // BLR -> GOI
+            // 3. BLR -> GOI
             [
                 'flight_number' => 'FE-305',
                 'aircraft_id' => $aircrafts[0]->id,
@@ -282,7 +379,7 @@ class DatabaseSeeder extends Seeder
                 'flight_boarding_status' => 'Scheduled',
                 'delay_status' => 'On Time',
             ],
-            // HYD -> MAA
+            // 4. HYD -> MAA
             [
                 'flight_number' => 'FE-402',
                 'aircraft_id' => $aircrafts[2]->id,
@@ -297,7 +394,7 @@ class DatabaseSeeder extends Seeder
                 'flight_boarding_status' => 'Scheduled',
                 'delay_status' => 'On Time',
             ],
-            // CCU -> DEL
+            // 5. CCU -> DEL
             [
                 'flight_number' => 'FE-501',
                 'aircraft_id' => $aircrafts[1]->id,
@@ -312,7 +409,7 @@ class DatabaseSeeder extends Seeder
                 'flight_boarding_status' => 'Scheduled',
                 'delay_status' => 'On Time',
             ],
-            // AMD -> BOM
+            // 6. AMD -> BOM
             [
                 'flight_number' => 'FE-603',
                 'aircraft_id' => $aircrafts[0]->id,
@@ -327,7 +424,7 @@ class DatabaseSeeder extends Seeder
                 'flight_boarding_status' => 'Scheduled',
                 'delay_status' => 'On Time',
             ],
-            // BOM -> GOI
+            // 7. BOM -> GOI
             [
                 'flight_number' => 'FE-708',
                 'aircraft_id' => $aircrafts[2]->id,
@@ -342,7 +439,7 @@ class DatabaseSeeder extends Seeder
                 'flight_boarding_status' => 'Scheduled',
                 'delay_status' => 'On Time',
             ],
-            // DEL -> HYD
+            // 8. DEL -> HYD
             [
                 'flight_number' => 'FE-812',
                 'aircraft_id' => $aircrafts[3]->id,
@@ -357,7 +454,7 @@ class DatabaseSeeder extends Seeder
                 'flight_boarding_status' => 'Scheduled',
                 'delay_status' => 'On Time',
             ],
-            // MAA -> BLR
+            // 9. MAA -> BLR
             [
                 'flight_number' => 'FE-915',
                 'aircraft_id' => $aircrafts[0]->id,
@@ -372,7 +469,7 @@ class DatabaseSeeder extends Seeder
                 'flight_boarding_status' => 'Scheduled',
                 'delay_status' => 'On Time',
             ],
-            // DEL -> BOM
+            // 10. DEL -> BOM
             [
                 'flight_number' => 'FE-102',
                 'aircraft_id' => $aircrafts[3]->id,
@@ -387,7 +484,7 @@ class DatabaseSeeder extends Seeder
                 'flight_boarding_status' => 'Scheduled',
                 'delay_status' => 'On Time',
             ],
-            // JAI -> BOM
+            // 11. JAI -> BOM
             [
                 'flight_number' => 'FE-411',
                 'aircraft_id' => $aircrafts[1]->id,
@@ -398,6 +495,201 @@ class DatabaseSeeder extends Seeder
                 'price' => 2899.00,
                 'gate' => 'G-01',
                 'terminal' => 'T1',
+                'status' => 'Scheduled',
+                'flight_boarding_status' => 'Scheduled',
+                'delay_status' => 'On Time',
+            ],
+            // 12. PNQ -> DEL
+            [
+                'flight_number' => 'FE-422',
+                'aircraft_id' => $aircrafts[0]->id,
+                'departure_airport_id' => $airports['PNQ']->id,
+                'arrival_airport_id' => $airports['DEL']->id,
+                'departure_time' => $tomorrow->copy()->setTime(13, 20, 0),
+                'arrival_time' => $tomorrow->copy()->setTime(15, 35, 0),
+                'price' => 3299.00,
+                'gate' => 'G-07',
+                'terminal' => 'T1',
+                'status' => 'Scheduled',
+                'flight_boarding_status' => 'Scheduled',
+                'delay_status' => 'On Time',
+            ],
+            // 13. AMD -> DEL
+            [
+                'flight_number' => 'FE-610',
+                'aircraft_id' => $aircrafts[1]->id,
+                'departure_airport_id' => $airports['AMD']->id,
+                'arrival_airport_id' => $airports['DEL']->id,
+                'departure_time' => $tomorrow->copy()->setTime(10, 15, 0),
+                'arrival_time' => $tomorrow->copy()->setTime(11, 55, 0),
+                'price' => 2699.00,
+                'gate' => 'G-09',
+                'terminal' => 'T1',
+                'status' => 'Scheduled',
+                'flight_boarding_status' => 'Scheduled',
+                'delay_status' => 'On Time',
+            ],
+            // 14. BOM -> BLR
+            [
+                'flight_number' => 'FE-115',
+                'aircraft_id' => $aircrafts[2]->id,
+                'departure_airport_id' => $airports['BOM']->id,
+                'arrival_airport_id' => $airports['BLR']->id,
+                'departure_time' => $day2->copy()->setTime(7, 30, 0),
+                'arrival_time' => $day2->copy()->setTime(9, 15, 0),
+                'price' => 2999.00,
+                'gate' => 'G-11',
+                'terminal' => 'T2',
+                'status' => 'Scheduled',
+                'flight_boarding_status' => 'Scheduled',
+                'delay_status' => 'On Time',
+            ],
+            // 15. BOM -> COK
+            [
+                'flight_number' => 'FE-128',
+                'aircraft_id' => $aircrafts[0]->id,
+                'departure_airport_id' => $airports['BOM']->id,
+                'arrival_airport_id' => $airports['COK']->id,
+                'departure_time' => $day2->copy()->setTime(18, 10, 0),
+                'arrival_time' => $day2->copy()->setTime(20, 15, 0),
+                'price' => 3199.00,
+                'gate' => 'G-04',
+                'terminal' => 'T2',
+                'status' => 'Scheduled',
+                'flight_boarding_status' => 'Scheduled',
+                'delay_status' => 'On Time',
+            ],
+            // 16. DEL -> UDR
+            [
+                'flight_number' => 'FE-230',
+                'aircraft_id' => $aircrafts[1]->id,
+                'departure_airport_id' => $airports['DEL']->id,
+                'arrival_airport_id' => $airports['UDR']->id,
+                'departure_time' => $day3->copy()->setTime(11, 0, 0),
+                'arrival_time' => $day3->copy()->setTime(12, 25, 0),
+                'price' => 2599.00,
+                'gate' => 'G-06',
+                'terminal' => 'T2',
+                'status' => 'Scheduled',
+                'flight_boarding_status' => 'Scheduled',
+                'delay_status' => 'On Time',
+            ],
+            // 17. GOI -> BOM
+            [
+                'flight_number' => 'FE-709',
+                'aircraft_id' => $aircrafts[0]->id,
+                'departure_airport_id' => $airports['GOI']->id,
+                'arrival_airport_id' => $airports['BOM']->id,
+                'departure_time' => $day3->copy()->setTime(16, 40, 0),
+                'arrival_time' => $day3->copy()->setTime(17, 55, 0),
+                'price' => 2450.00,
+                'gate' => 'G-02',
+                'terminal' => 'T1',
+                'status' => 'Scheduled',
+                'flight_boarding_status' => 'Scheduled',
+                'delay_status' => 'On Time',
+            ],
+            // 18. BOM -> DXB (International - connects with FE-603 AMD->BOM!)
+            [
+                'flight_number' => 'FE-901',
+                'aircraft_id' => $aircrafts[3]->id,
+                'departure_airport_id' => $airports['BOM']->id,
+                'arrival_airport_id' => $airports['DXB']->id,
+                'departure_time' => $tomorrow->copy()->setTime(11, 30, 0),
+                'arrival_time' => $tomorrow->copy()->setTime(14, 45, 0),
+                'price' => 14500.00,
+                'gate' => 'G-18',
+                'terminal' => 'T2',
+                'status' => 'Scheduled',
+                'flight_boarding_status' => 'Scheduled',
+                'delay_status' => 'On Time',
+            ],
+            // 19. DEL -> LHR (International - connects with FE-610 AMD->DEL!)
+            [
+                'flight_number' => 'FE-904',
+                'aircraft_id' => $aircrafts[3]->id,
+                'departure_airport_id' => $airports['DEL']->id,
+                'arrival_airport_id' => $airports['LHR']->id,
+                'departure_time' => $tomorrow->copy()->setTime(14, 30, 0),
+                'arrival_time' => $tomorrow->copy()->setTime(23, 45, 0),
+                'price' => 42500.00,
+                'gate' => 'G-21',
+                'terminal' => 'T3',
+                'status' => 'Scheduled',
+                'flight_boarding_status' => 'Scheduled',
+                'delay_status' => 'On Time',
+            ],
+            // 20. BOM -> CDG (International)
+            [
+                'flight_number' => 'FE-908',
+                'aircraft_id' => $aircrafts[3]->id,
+                'departure_airport_id' => $airports['BOM']->id,
+                'arrival_airport_id' => $airports['CDG']->id,
+                'departure_time' => $day2->copy()->setTime(13, 45, 0),
+                'arrival_time' => $day2->copy()->setTime(22, 30, 0),
+                'price' => 38900.00,
+                'gate' => 'G-19',
+                'terminal' => 'T2',
+                'status' => 'Scheduled',
+                'flight_boarding_status' => 'Scheduled',
+                'delay_status' => 'On Time',
+            ],
+            // 21. BLR -> SIN (International)
+            [
+                'flight_number' => 'FE-912',
+                'aircraft_id' => $aircrafts[2]->id,
+                'departure_airport_id' => $airports['BLR']->id,
+                'arrival_airport_id' => $airports['SIN']->id,
+                'departure_time' => $day2->copy()->setTime(21, 0, 0),
+                'arrival_time' => $day3->copy()->setTime(2, 30, 0),
+                'price' => 19500.00,
+                'gate' => 'G-16',
+                'terminal' => 'T2',
+                'status' => 'Scheduled',
+                'flight_boarding_status' => 'Scheduled',
+                'delay_status' => 'On Time',
+            ],
+            // 22. DEL -> DOH (International)
+            [
+                'flight_number' => 'FE-920',
+                'aircraft_id' => $aircrafts[3]->id,
+                'departure_airport_id' => $airports['DEL']->id,
+                'arrival_airport_id' => $airports['DOH']->id,
+                'departure_time' => $day4->copy()->setTime(4, 30, 0),
+                'arrival_time' => $day4->copy()->setTime(8, 30, 0),
+                'price' => 17800.00,
+                'gate' => 'G-22',
+                'terminal' => 'T3',
+                'status' => 'Scheduled',
+                'flight_boarding_status' => 'Scheduled',
+                'delay_status' => 'On Time',
+            ],
+            // 23. CCU -> BKK (International)
+            [
+                'flight_number' => 'FE-925',
+                'aircraft_id' => $aircrafts[2]->id,
+                'departure_airport_id' => $airports['CCU']->id,
+                'arrival_airport_id' => $airports['BKK']->id,
+                'departure_time' => $day4->copy()->setTime(12, 30, 0),
+                'arrival_time' => $day4->copy()->setTime(15, 40, 0),
+                'price' => 12900.00,
+                'gate' => 'G-07',
+                'terminal' => 'T2',
+                'status' => 'Scheduled',
+                'flight_boarding_status' => 'Scheduled',
+                'delay_status' => 'On Time',
+            ],
+            // 24. COK -> DXB (International)
+            [
+                'flight_number' => 'FE-930',
+                'aircraft_id' => $aircrafts[1]->id,
+                'departure_airport_id' => $airports['COK']->id,
+                'arrival_airport_id' => $airports['DXB']->id,
+                'departure_time' => $day5->copy()->setTime(9, 15, 0),
+                'arrival_time' => $day5->copy()->setTime(13, 0, 0),
+                'price' => 13400.00,
+                'gate' => 'G-03',
+                'terminal' => 'T3',
                 'status' => 'Scheduled',
                 'flight_boarding_status' => 'Scheduled',
                 'delay_status' => 'On Time',

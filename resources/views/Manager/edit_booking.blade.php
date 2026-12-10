@@ -78,7 +78,7 @@
             <div class="bg-[#FAF8F5] p-5 rounded-2xl border border-[#E2DDD5] max-h-[420px] overflow-y-auto w-full max-w-sm space-y-2.5">
                 
                 <!-- Seat Letters Header -->
-                <div class="grid grid-cols-7 gap-2 text-center text-[10px] text-[#7A7177] uppercase font-bold tracking-wider">
+                <div class="grid grid-cols-8 gap-2 text-center text-[10px] text-[#7A7177] uppercase font-bold tracking-wider">
                     <div>Row</div>
                     <div>A</div>
                     <div>B</div>
@@ -91,7 +91,7 @@
 
                 <!-- Rows loop -->
                 @for($r = 1; $r <= $totalRows; $r++)
-                <div class="grid grid-cols-7 gap-2 items-center text-center">
+                <div class="grid grid-cols-8 gap-2 items-center text-center">
                     <div class="text-[10px] text-[#7A7177] font-bold font-mono">{{ $r }}</div>
                     
                     @foreach(['A', 'B', 'C'] as $col)

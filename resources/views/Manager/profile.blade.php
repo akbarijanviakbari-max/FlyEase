@@ -65,21 +65,54 @@
                 
                 <div>
                     <label class="text-[11px] font-bold text-[#4B4348] uppercase tracking-wider block mb-1">Current Password Verification</label>
-                    <input type="password" name="old_password" placeholder="Verify old password" required
-                        class="manager-input w-full">
+                    <div class="relative">
+                        <input type="password" name="old_password" id="mgr_old_password" placeholder="Verify old password" required
+                            class="manager-input w-full pr-10">
+                        <button type="button" onclick="toggleManagerPassword('mgr_old_password', this)" aria-label="Toggle password visibility"
+                                class="absolute inset-y-0 right-0 pr-3 flex items-center text-[#7A7177] hover:text-[#2D0A1E] cursor-pointer">
+                            <i class="bi bi-eye"></i>
+                        </button>
+                    </div>
                 </div>
 
                 <div>
                     <label class="text-[11px] font-bold text-[#4B4348] uppercase tracking-wider block mb-1">New Secure Password</label>
-                    <input type="password" name="password" placeholder="Min. 8 characters" required
-                        class="manager-input w-full">
+                    <div class="relative">
+                        <input type="password" name="password" id="mgr_new_password" placeholder="Min. 8 characters" required
+                            class="manager-input w-full pr-10">
+                        <button type="button" onclick="toggleManagerPassword('mgr_new_password', this)" aria-label="Toggle password visibility"
+                                class="absolute inset-y-0 right-0 pr-3 flex items-center text-[#7A7177] hover:text-[#2D0A1E] cursor-pointer">
+                            <i class="bi bi-eye"></i>
+                        </button>
+                    </div>
                 </div>
 
                 <div>
                     <label class="text-[11px] font-bold text-[#4B4348] uppercase tracking-wider block mb-1">Confirm New Secure Password</label>
-                    <input type="password" name="password_confirmation" placeholder="Confirm new password" required
-                        class="manager-input w-full">
+                    <div class="relative">
+                        <input type="password" name="password_confirmation" id="mgr_confirm_password" placeholder="Confirm new password" required
+                            class="manager-input w-full pr-10">
+                        <button type="button" onclick="toggleManagerPassword('mgr_confirm_password', this)" aria-label="Toggle password visibility"
+                                class="absolute inset-y-0 right-0 pr-3 flex items-center text-[#7A7177] hover:text-[#2D0A1E] cursor-pointer">
+                            <i class="bi bi-eye"></i>
+                        </button>
+                    </div>
                 </div>
+
+                <script>
+                    function toggleManagerPassword(inputId, btn) {
+                        const input = document.getElementById(inputId);
+                        const icon = btn ? btn.querySelector('i') : null;
+                        if (!input) return;
+                        if (input.type === 'password') {
+                            input.type = 'text';
+                            if (icon) { icon.classList.remove('bi-eye'); icon.classList.add('bi-eye-slash'); }
+                        } else {
+                            input.type = 'password';
+                            if (icon) { icon.classList.remove('bi-eye-slash'); icon.classList.add('bi-eye'); }
+                        }
+                    }
+                </script>
 
                 <div class="pt-2">
                     <button type="submit" class="btn-crimson w-full py-3">

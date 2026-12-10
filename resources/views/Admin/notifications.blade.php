@@ -1,4 +1,4 @@
-@extends('layouts.admin')
+@extends('Layouts.admin')
 
 @section('content')
 <div class="space-y-6 animate-fadeIn max-w-5xl mx-auto">

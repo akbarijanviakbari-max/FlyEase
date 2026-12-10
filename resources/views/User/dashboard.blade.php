@@ -431,7 +431,7 @@
                                 <td class="px-4 py-4 text-center">
                                     @if($booking->boarding_status === 'Cancelled')
                                         <span class="text-[9px] text-[#7A7177] uppercase font-bold">Cancelled</span>
-                                    @elseif($booking->checkin_status === 'Checked In' || $booking->checkin_status === 'Checked-In')
+                                    @elseif(in_array(strtolower(str_replace('-', ' ', $booking->checkin_status ?? '')), ['checked in']))
                                         <span class="text-[9px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200">
                                             ✓ Boarding Pass Ready
                                         </span>

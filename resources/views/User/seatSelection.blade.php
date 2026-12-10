@@ -202,11 +202,11 @@ document.addEventListener('DOMContentLoaded', function() {
     const basePrice = {{ $basePrice }};
     const discountPercent = {{ session('applied_coupon.percent', 0) }};
 
-    // Fare Tier multiplier: Classic 1.25x, Flex 1.6x, Value 1.0x
+    // Fare Tier multiplier: Classic 1.25x, Flex 1.75x, Value 1.0x
     const fareTier = '{{ strtolower($fareTier ?? "value") }}';
     let tierMultiplier = 1.0;
     if (fareTier === 'classic') tierMultiplier = 1.25;
-    if (fareTier === 'flex' || fareTier === 'business') tierMultiplier = 1.6;
+    if (fareTier === 'flex' || fareTier === 'business') tierMultiplier = 1.75;
 
     checkboxes.forEach(checkbox => {
         checkbox.addEventListener('change', function() {

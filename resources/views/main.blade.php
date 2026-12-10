@@ -549,12 +549,28 @@
 
         {{-- Auth Buttons --}}
         <div class="flex items-center gap-4">
-            <a href="{{ route('login') }}" class="text-xs font-bold uppercase tracking-wider text-white/80 hover:text-white transition-all hidden sm:block">
-                Log In
-            </a>
-            <a href="{{ route('register') }}" class="px-5 py-2 rounded-full text-xs font-bold uppercase tracking-wider shadow-md transition-all hover:brightness-110 active:scale-95 hidden sm:block bg-[#C59B27] text-[#2D0A1E]">
-                Sign Up
-            </a>
+            @auth
+                @php
+                    $dashRoute = match((int) auth()->user()->user_type) {
+                        1 => route('User.dashboard'),
+                        2 => route('manager.dashboard'),
+                        default => route('admin.dashboard'),
+                    };
+                @endphp
+                <a href="{{ $dashRoute }}" class="px-4 py-2 rounded-full text-xs font-bold uppercase tracking-wider shadow-md transition-all hover:brightness-110 active:scale-95 hidden sm:inline-flex items-center gap-1.5 bg-[#C59B27] text-[#2D0A1E]">
+                    <i class="bi bi-speedometer2"></i> Dashboard
+                </a>
+                <a href="{{ route('logout') }}" class="text-xs font-bold uppercase tracking-wider text-white/80 hover:text-white transition-all hidden sm:block">
+                    Logout
+                </a>
+            @else
+                <a href="{{ route('login') }}" class="text-xs font-bold uppercase tracking-wider text-white/80 hover:text-white transition-all hidden sm:block">
+                    Log In
+                </a>
+                <a href="{{ route('register') }}" class="px-5 py-2 rounded-full text-xs font-bold uppercase tracking-wider shadow-md transition-all hover:brightness-110 active:scale-95 hidden sm:block bg-[#C59B27] text-[#2D0A1E]">
+                    Sign Up
+                </a>
+            @endauth
             {{-- Hamburger for Mobile --}}
             <button class="hamburger lg:hidden" onclick="toggleMobileMenu()" id="hamburger-btn" aria-label="Toggle menu">
                 <span></span><span></span><span></span>
@@ -594,8 +610,20 @@
         @endforeach
     </div>
     <div class="border-t border-white/10 pt-6 space-y-3">
-        <a href="{{ route('login') }}" class="block text-center py-2.5 rounded-xl bg-white/10 border border-white/10 text-xs font-bold uppercase tracking-wider text-white hover:bg-white/20 transition-all">Log In</a>
-        <a href="{{ route('register') }}" class="block text-center py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider transition-all bg-[#C59B27] text-[#2D0A1E]">Sign Up Free</a>
+        @auth
+            @php
+                $dashRoute = match((int) auth()->user()->user_type) {
+                    1 => route('User.dashboard'),
+                    2 => route('manager.dashboard'),
+                    default => route('admin.dashboard'),
+                };
+            @endphp
+            <a href="{{ $dashRoute }}" class="block text-center py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider transition-all bg-[#C59B27] text-[#2D0A1E]">Go to Dashboard</a>
+            <a href="{{ route('logout') }}" class="block text-center py-2.5 rounded-xl bg-white/10 border border-white/10 text-xs font-bold uppercase tracking-wider text-white hover:bg-white/20 transition-all">Logout</a>
+        @else
+            <a href="{{ route('login') }}" class="block text-center py-2.5 rounded-xl bg-white/10 border border-white/10 text-xs font-bold uppercase tracking-wider text-white hover:bg-white/20 transition-all">Log In</a>
+            <a href="{{ route('register') }}" class="block text-center py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider transition-all bg-[#C59B27] text-[#2D0A1E]">Sign Up Free</a>
+        @endauth
     </div>
 </div>
 
@@ -1367,24 +1395,28 @@
         {{-- Quick Links --}}
         <div class="space-y-3">
             <h4 class="text-[10px] font-bold uppercase tracking-[0.2em] text-[#D4AF37]">Services</h4>
-            @foreach(['Book Flights','Web Check-In','Flight Status','Manage Reservation','Special Deals'] as $l)
-            <a href="{{ route('login') }}" class="block text-xs text-white/70 hover:text-white transition-colors">{{ $l }}</a>
-            @endforeach
+            <a href="#book" onclick="openTab('book')" class="block text-xs text-white/70 hover:text-white transition-colors">Book Flights</a>
+            <a href="#book" onclick="openTab('checkin')" class="block text-xs text-white/70 hover:text-white transition-colors">Web Check-In</a>
+            <a href="#book" onclick="openTab('status')" class="block text-xs text-white/70 hover:text-white transition-colors">Flight Status</a>
+            <a href="#book" onclick="openTab('manage')" class="block text-xs text-white/70 hover:text-white transition-colors">Manage Reservation</a>
+            <a href="#offers" class="block text-xs text-white/70 hover:text-white transition-colors">Special Deals</a>
         </div>
 
         {{-- Privileges --}}
         <div class="space-y-3">
             <h4 class="text-[10px] font-bold uppercase tracking-[0.2em] text-[#D4AF37]">Privileges</h4>
-            @foreach(['Maharaja Lounge','Gourmet Dining','XL Extra Legroom','Travel Protection','Baggage Allowance'] as $l)
-            <a href="{{ route('login') }}" class="block text-xs text-white/70 hover:text-white transition-colors">{{ $l }}</a>
-            @endforeach
+            <a href="#about" class="block text-xs text-white/70 hover:text-white transition-colors">Maharaja Lounge</a>
+            <a href="#flights" class="block text-xs text-white/70 hover:text-white transition-colors">Gourmet Dining</a>
+            <a href="#flights" class="block text-xs text-white/70 hover:text-white transition-colors">XL Extra Legroom</a>
+            <a href="#about" class="block text-xs text-white/70 hover:text-white transition-colors">Travel Protection</a>
+            <a href="#about" class="block text-xs text-white/70 hover:text-white transition-colors">Baggage Allowance</a>
         </div>
 
         {{-- Corporate --}}
         <div class="space-y-3">
             <h4 class="text-[10px] font-bold uppercase tracking-[0.2em] text-[#D4AF37]">Corporate</h4>
-            @foreach(['About FlyEase','Fleet & Sustainability','Careers','Press & Media','Investor Information'] as $l)
-            <a href="#" class="block text-xs text-white/70 hover:text-white transition-colors">{{ $l }}</a>
+            @foreach(['About FlyEase'=>'#about','Fleet & Sustainability'=>'#flights','Destinations'=>'#destinations','Guest Reviews'=>'#about','Contact Support'=>'#contact'] as $label => $target)
+            <a href="{{ $target }}" class="block text-xs text-white/70 hover:text-white transition-colors">{{ $label }}</a>
             @endforeach
         </div>
 
@@ -1396,9 +1428,9 @@
             <p class="flex items-center gap-2 text-xs text-white/70"><i class="bi bi-headset text-[#D4AF37]"></i> Central Guest Support</p>
             <div class="pt-2">
                 <span class="text-[9px] uppercase tracking-wider text-[#D4AF37] font-bold block mb-1">Legal</span>
-                <a href="#" class="text-[10px] text-white/50 hover:text-white mr-2">Terms</a>
-                <a href="#" class="text-[10px] text-white/50 hover:text-white mr-2">Privacy</a>
-                <a href="#" class="text-[10px] text-white/50 hover:text-white">Tariffs</a>
+                <button type="button" onclick="showToast('DGCA & FlyEase Standard Terms of Carriage apply to all reservations.')" class="text-[10px] text-white/50 hover:text-white mr-2 cursor-pointer">Terms</button>
+                <button type="button" onclick="showToast('All passenger records are encrypted under FlyEase Privacy Protocol.')" class="text-[10px] text-white/50 hover:text-white mr-2 cursor-pointer">Privacy</button>
+                <button type="button" onclick="showToast('Value, Classic & Flex fare rules apply per booking tier.')" class="text-[10px] text-white/50 hover:text-white cursor-pointer">Tariffs</button>
             </div>
         </div>
     </div>
@@ -1519,9 +1551,9 @@
                             <span class="absolute -top-2 right-2 text-[8px] font-bold bg-[#C59B27] text-white px-2 py-0.5 rounded-full uppercase tracking-wider">Popular</span>
                             <div class="flex justify-between items-start mb-1">
                                 <span class="text-[11px] font-bold uppercase text-[#2D0A1E]">Classic</span>
-                                <span class="text-[9px] font-bold text-[#C59B27] uppercase">+₹1,200</span>
+                                <span class="text-[9px] font-bold text-[#C59B27] uppercase">+25%</span>
                             </div>
-                            <p class="text-[10px] text-[#64585E] mb-2 leading-tight">Cabin 7kg • Check-in 20kg • Free seat • Low fee</p>
+                            <p class="text-[10px] text-[#64585E] mb-2 leading-tight">Cabin 7kg • Check-in 25kg • Free seat • 1 Free change</p>
                             <div class="text-xs font-bold text-[#2D0A1E]" id="tier-price-classic">₹0</div>
                         </div>
 
@@ -1529,9 +1561,9 @@
                         <div id="tier-card-flex" onclick="selectModalFareTier('flex')" class="tier-card p-3 rounded-xl border border-[#E8E2D9] bg-white hover:border-[#C59B27] cursor-pointer transition-all">
                             <div class="flex justify-between items-start mb-1">
                                 <span class="text-[11px] font-bold uppercase text-[#1E1118]">Flex</span>
-                                <span class="text-[9px] font-bold text-[#C59B27] uppercase">+₹2,800</span>
+                                <span class="text-[9px] font-bold text-[#C59B27] uppercase">+75%</span>
                             </div>
-                            <p class="text-[10px] text-[#64585E] mb-2 leading-tight">Cabin 7kg • Check-in 25kg • Free Legroom • Zero Fee</p>
+                            <p class="text-[10px] text-[#64585E] mb-2 leading-tight">Cabin 10kg • Check-in 35kg • Free Legroom • Zero Fee</p>
                             <div class="text-xs font-bold text-[#1E1118]" id="tier-price-flex">₹0</div>
                         </div>
                     </div>
@@ -1564,8 +1596,8 @@
                                 <span class="input-label">Cabin Class</span>
                                 <select name="travel_class" id="modal-travel-class" onchange="recalculateModalPrice()" class="cursor-pointer">
                                     <option value="Economy">Economy</option>
-                                    <option value="Business">Business (+75%)</option>
-                                    <option value="First Class">First Class (+140%)</option>
+                                    <option value="Business">Business (+80%)</option>
+                                    <option value="First Class">First Class (+150%)</option>
                                 </select>
                             </div>
                         </div>
@@ -1638,10 +1670,10 @@
                             <div class="w-full">
                                 <span class="input-label">Pre-book Extra Baggage</span>
                                 <select name="extra_baggage" id="modal-extra-baggage" onchange="recalculateModalPrice()" class="cursor-pointer">
-                                    <option value="+0kg">Standard Included Allowance (+0kg) - ₹0</option>
-                                    <option value="+5kg">+5 kg Additional Check-in (+₹1,500)</option>
-                                    <option value="+10kg">+10 kg Additional Check-in (+₹2,800)</option>
-                                    <option value="+15kg">+15 kg Additional Check-in (+₹4,000)</option>
+                                    <option value="0kg">Standard Included Allowance (+0kg) - ₹0</option>
+                                    <option value="5kg">+5 kg Additional Check-in (+₹1,200)</option>
+                                    <option value="10kg">+10 kg Additional Check-in (+₹2,200)</option>
+                                    <option value="15kg">+15 kg Additional Check-in (+₹3,200)</option>
                                 </select>
                             </div>
                         </div>
@@ -1653,8 +1685,10 @@
                         <div class="w-full">
                             <span class="input-label">Payment Method</span>
                             <select name="payment_method" id="modal-payment-method" class="cursor-pointer">
-                                <option value="Wallet Credits">FlyEase Wallet Credits (Instant Account Debit)</option>
-                                <option value="Card">Credit / Debit Card (Visa, MasterCard, RuPay)</option>
+                                @auth
+                                    <option value="Wallet Credits">FlyEase Wallet Credits (Balance: ₹{{ number_format(auth()->user()->credits ?? 0, 0) }})</option>
+                                @endauth
+                                <option value="Card" {{ auth()->guest() ? 'selected' : '' }}>Credit / Debit Card (Visa, MasterCard, RuPay)</option>
                                 <option value="UPI">Instant UPI (GPay, PhonePe, Paytm, BHIM)</option>
                                 <option value="Net Banking">Net Banking (HDFC, ICICI, SBI, Axis)</option>
                             </select>
@@ -2037,7 +2071,7 @@ async function submitCheckinLookup(e) {
         }
 
         const b = data.booking;
-        const isCheckedIn = (b.checkin_status === 'Checked In');
+        const isCheckedIn = ((b.checkin_status || '').toLowerCase().replace('-', ' ') === 'checked in');
 
         container.innerHTML = `
             <div class="space-y-4">
@@ -2109,7 +2143,7 @@ async function performCheckinProcess(pnr) {
                 btn.classList.add('opacity-50');
             }
             if (badge) {
-                badge.textContent = 'Checked In';
+                badge.textContent = 'Checked-in';
                 badge.className = 'px-3 py-1 rounded-lg text-[9px] font-bold uppercase tracking-wider bg-emerald-50 text-emerald-800 border border-emerald-200';
             }
             showToast('Web check-in confirmed for PNR: ' + pnr);
@@ -2206,7 +2240,7 @@ async function submitStatusLookup(e) {
 
                 <div class="flex items-center justify-between text-xs text-[#64585E] pt-1">
                     <span><i class="bi bi-broadcast text-[#C59B27] mr-1"></i> Radar Active</span>
-                    <button type="button" onclick="openQuickBookModal(null, '${escapeHtml(f.flight_number)}', '${escapeHtml(f.origin_city)}', '${escapeHtml(f.dest_city)}', 3999, '${escapeHtml(f.departure_time)}', '${escapeHtml(f.airline)}')" class="text-[#2D0A1E] hover:text-[#DA291C] font-bold text-xs uppercase tracking-wider cursor-pointer">
+                    <button type="button" onclick="openQuickBookModal(${f.id}, '${escapeHtml(f.flight_number)}', '${escapeHtml(f.origin_city)}', '${escapeHtml(f.dest_city)}', ${f.price || 3999}, '${escapeHtml(f.departure_time)}', '${escapeHtml(f.airline)}')" class="text-[#2D0A1E] hover:text-[#DA291C] font-bold text-xs uppercase tracking-wider cursor-pointer">
                         Book This Route →
                     </button>
                 </div>
@@ -2354,6 +2388,7 @@ async function performManageCancel(pnr) {
 }
 
 // ── Quick Book Modal Logic ──
+const availableCouponsMap = @json($coupons->pluck('discount_percentage', 'code'));
 let modalCurrentBasePrice = 0;
 let modalDiscountPct = 0;
 let modalCurrentTier = 'classic';
@@ -2496,13 +2531,13 @@ function openQuickBookModal(flightId, flightNum, origin, dest, price, depTime, a
     document.getElementById('modal-time-display').textContent = depTime || 'Upcoming Service';
     document.getElementById('modal-promo-code').value = '';
 
-    // Update tier prices display
+    // Update tier prices display (Value 1.0x, Classic 1.25x, Flex 1.75x)
     const pVal = document.getElementById('tier-price-value');
     const pCla = document.getElementById('tier-price-classic');
     const pFle = document.getElementById('tier-price-flex');
     if (pVal) pVal.textContent = '₹' + Math.round(modalCurrentBasePrice).toLocaleString('en-IN');
-    if (pCla) pCla.textContent = '₹' + Math.round(modalCurrentBasePrice + 1200).toLocaleString('en-IN');
-    if (pFle) pFle.textContent = '₹' + Math.round(modalCurrentBasePrice + 2800).toLocaleString('en-IN');
+    if (pCla) pCla.textContent = '₹' + Math.round(modalCurrentBasePrice * 1.25).toLocaleString('en-IN');
+    if (pFle) pFle.textContent = '₹' + Math.round(modalCurrentBasePrice * 1.75).toLocaleString('en-IN');
 
     selectModalFareTier(initialTier);
 
@@ -2539,18 +2574,18 @@ function setModalPromo(code) {
 
 function applyModalPromo() {
     const code = document.getElementById('modal-promo-code').value.trim().toUpperCase();
-    if (code === 'FLYEASE500' || code === 'FLY500') {
-        modalDiscountPct = 10;
-        showToast('Promo code applied: 10% discount');
-    } else if (code === 'STUDENT15') {
-        modalDiscountPct = 15;
-        showToast('Student code applied: 15% discount');
-    } else if (code === 'DEFENCE20') {
-        modalDiscountPct = 20;
-        showToast('Armed forces code applied: 20% discount');
+    if (!code) {
+        modalDiscountPct = 0;
+        recalculateModalPrice();
+        return;
+    }
+    const matchedKey = Object.keys(availableCouponsMap).find(k => k.toUpperCase() === code);
+    if (matchedKey) {
+        modalDiscountPct = parseFloat(availableCouponsMap[matchedKey]) || 0;
+        showToast(`Promo code ${code} applied: ${modalDiscountPct}% discount`);
     } else {
-        modalDiscountPct = 5;
-        showToast('Special code applied: 5% discount');
+        modalDiscountPct = 0;
+        showToast(`Invalid or expired coupon code: ${code}`, false);
     }
     recalculateModalPrice();
 }
@@ -2558,20 +2593,20 @@ function applyModalPromo() {
 function recalculateModalPrice() {
     const travelClass = document.getElementById('modal-travel-class') ? document.getElementById('modal-travel-class').value : 'Economy';
     const fareType = document.getElementById('modal-fare-type') ? document.getElementById('modal-fare-type').value : 'regular';
-    const extraBaggage = document.getElementById('modal-extra-baggage') ? document.getElementById('modal-extra-baggage').value : '+0kg';
+    const extraBaggage = document.getElementById('modal-extra-baggage') ? document.getElementById('modal-extra-baggage').value : '0kg';
 
     let classMultiplier = 1.0;
-    if (travelClass === 'Business') classMultiplier = 1.75;
-    if (travelClass === 'First Class') classMultiplier = 2.4;
+    if (travelClass === 'Business') classMultiplier = 1.8;
+    if (travelClass === 'First Class') classMultiplier = 2.5;
 
-    let tierSurcharge = 0;
-    if (modalCurrentTier === 'classic') tierSurcharge = 1200;
-    if (modalCurrentTier === 'flex') tierSurcharge = 2800;
+    let tierMultiplier = 1.0;
+    if (modalCurrentTier === 'classic') tierMultiplier = 1.25;
+    if (modalCurrentTier === 'flex') tierMultiplier = 1.75;
 
     let baggageSurcharge = 0;
-    if (extraBaggage === '+5kg') baggageSurcharge = 1500;
-    if (extraBaggage === '+10kg') baggageSurcharge = 2800;
-    if (extraBaggage === '+15kg') baggageSurcharge = 4000;
+    if (extraBaggage === '5kg' || extraBaggage === '+5kg') baggageSurcharge = 1200;
+    if (extraBaggage === '10kg' || extraBaggage === '+10kg') baggageSurcharge = 2200;
+    if (extraBaggage === '15kg' || extraBaggage === '+15kg') baggageSurcharge = 3200;
 
     let fareDiscountPct = 0;
     if (fareType === 'student') fareDiscountPct = 15;
@@ -2579,7 +2614,7 @@ function recalculateModalPrice() {
     if (fareType === 'armed_forces') fareDiscountPct = 20;
 
     const totalDiscPct = Math.min(fareDiscountPct + modalDiscountPct, 50);
-    const subtotal = (modalCurrentBasePrice * classMultiplier) + tierSurcharge + baggageSurcharge;
+    const subtotal = (modalCurrentBasePrice * classMultiplier * tierMultiplier) + baggageSurcharge;
     const finalPrice = Math.max(500, Math.round(subtotal * (1 - (totalDiscPct / 100))));
 
     const finalEl = document.getElementById('modal-final-price');
@@ -2707,8 +2742,8 @@ async function handleFlightSearch(e) {
                     const price = f.discounted_price ? f.discounted_price : f.price;
                     const numPrice = Number(price);
                     const valuePrice = numPrice;
-                    const classicPrice = numPrice + 1200;
-                    const flexPrice = numPrice + 2800;
+                    const classicPrice = Math.round(numPrice * 1.25);
+                    const flexPrice = Math.round(numPrice * 1.75);
 
                     const depDate = new Date(f.departure_time);
                     const arrDate = new Date(f.arrival_time);

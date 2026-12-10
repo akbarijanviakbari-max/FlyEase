@@ -52,7 +52,8 @@
                             <span class="font-mono text-[#2D0A1E] font-bold text-xs bg-[#F8F6F2] px-2.5 py-1 rounded border border-[#E2DDD5]">
                                 PNR: {{ $booking->pnr_code }}
                             </span>
-                            <span class="text-[9px] font-bold uppercase {{ $booking->checkin_status === 'Checked In' || $booking->checkin_status === 'Checked-In' ? 'bg-emerald-50 text-emerald-800 border-emerald-200' : 'bg-[#C59B27]/15 text-[#2D0A1E] border-[#C59B27]/30' }} px-2.5 py-0.5 rounded-full border">
+                            @php $isCheckedIn = in_array(strtolower(str_replace('-', ' ', $booking->checkin_status ?? '')), ['checked in']); @endphp
+                            <span class="text-[9px] font-bold uppercase {{ $isCheckedIn ? 'bg-emerald-50 text-emerald-800 border-emerald-200' : 'bg-[#C59B27]/15 text-[#2D0A1E] border-[#C59B27]/30' }} px-2.5 py-0.5 rounded-full border">
                                 {{ $booking->checkin_status ?? 'Pending Check-in' }}
                             </span>
                         </div>
@@ -69,7 +70,7 @@
                     </div>
 
                     <div class="flex items-center gap-2 w-full md:w-auto">
-                        @if($booking->checkin_status === 'Checked In' || $booking->checkin_status === 'Checked-In')
+                        @if($isCheckedIn)
                             <a href="{{ route('user.viewTicket', $booking->id) }}" 
                                class="w-full md:w-auto bg-[#2D0A1E] hover:bg-[#4A1030] text-[#D4AF37] text-xs font-bold uppercase tracking-wider px-6 py-2.5 rounded-xl transition shadow-sm text-center flex items-center justify-center gap-2">
                                 <i class="bi bi-ticket-detailed"></i> View Boarding Pass

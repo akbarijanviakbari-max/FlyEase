@@ -311,15 +311,18 @@ class UserController extends Controller
         $currentBooking = null;
         if ($modify) {
             $currentBooking = Bookings::findOrFail($modify);
+            if ($currentBooking->user_id !== auth()->id()) {
+                abort(403);
+            }
             $occupiedSeats = array_diff($occupiedSeats, [$currentBooking->seat_number]);
         }
 
-        $settings = DB::table('globalSettings')->first();
+        $settings = GlobalSettings::pluck('setting_value', 'setting_key')->toArray();
 
         $multipliers = [
-            'first'    => $settings->first_class_multiplier ?? 5.0,
-            'business' => $settings->business_multiplier ?? 2.5,
-            'economy'  => $settings->economy_multiplier ?? 1.0,
+            'first'    => (float) ($settings['multiplier_first'] ?? 5.0),
+            'business' => (float) ($settings['multiplier_business'] ?? 2.5),
+            'economy'  => (float) ($settings['multiplier_economy'] ?? 1.0),
         ];
 
         $basePrice = $flight->price;
@@ -411,7 +414,7 @@ class UserController extends Controller
             return back()->with('error', "Seat(s) {$seatList} have just been booked by another user. Please select available seats.");
         }
 
-        $settings = DB::table('globalSettings')->pluck('setting_value', 'setting_key');
+        $settings = GlobalSettings::pluck('setting_value', 'setting_key')->toArray();
         $mEconomy  = (float) ($settings['multiplier_economy'] ?? 1.0);
         $mBusiness = (float) ($settings['multiplier_business'] ?? 2.5);
         $mFirst    = (float) ($settings['multiplier_first'] ?? 5.0);
@@ -419,14 +422,16 @@ class UserController extends Controller
         $fareTier = $request->input('fare_tier', 'Value');
         $tierMultiplier = match(strtolower($fareTier)) {
             'classic' => 1.25,
-            'flex', 'business' => 1.6,
+            'flex', 'business' => 1.75,
             default => 1.0,
         };
 
         $paymentMethod = $request->input('payment_method', 'Wallet');
         $lastBookingId = null;
 
-        $charset = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
+        // Pre-calculate total order cost and verify Wallet credits before issuing tickets
+        $preparedPassengers = [];
+        $totalOrderCost = 0;
 
         foreach ($request->passengers as $data) {
             $row = (int) filter_var($data['seat'], FILTER_SANITIZE_NUMBER_INT);
@@ -450,10 +455,35 @@ class UserController extends Controller
             };
 
             $mealPref = $data['meal_preference'] ?? 'Veg Hindu Meal (AVML)';
-
             $subtotal = ($flight->price * $multiplier * $tierMultiplier) + $baggageFee;
             $discountAmount = ($subtotal * $discountPercent) / 100;
             $finalPrice = max(500, round($subtotal - $discountAmount, 2));
+
+            $totalOrderCost += $finalPrice;
+            $preparedPassengers[] = [
+                'data' => $data,
+                'class' => $class,
+                'extraBaggage' => $extraBaggage,
+                'mealPref' => $mealPref,
+                'finalPrice' => $finalPrice,
+            ];
+        }
+
+        if ($paymentMethod === 'Wallet' && $user) {
+            if (($user->credits ?? 0) < $totalOrderCost) {
+                return back()->with('error', 'Insufficient Wallet Credits (Available: ₹' . number_format($user->credits ?? 0, 2) . ', Required: ₹' . number_format($totalOrderCost, 2) . '). Please select Card or UPI.');
+            }
+            $user->decrement('credits', $totalOrderCost);
+        }
+
+        $charset = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
+
+        foreach ($preparedPassengers as $item) {
+            $data = $item['data'];
+            $class = $item['class'];
+            $extraBaggage = $item['extraBaggage'];
+            $mealPref = $item['mealPref'];
+            $finalPrice = $item['finalPrice'];
 
             // Generate unique 6-character alphanumeric PNR (e.g. FE8K2P)
             do {
@@ -461,15 +491,6 @@ class UserController extends Controller
             } while (Bookings::where('pnr_code', $pnr)->exists());
 
             $ticketNo = 'TK-' . rand(100000, 999999);
-
-            // Deduct from wallet credits if selected
-            if ($paymentMethod === 'Wallet' && $user) {
-                if ($user->credits >= $finalPrice) {
-                    $user->decrement('credits', $finalPrice);
-                } else {
-                    $user->update(['credits' => 0]);
-                }
-            }
 
             $newBooking = Bookings::create([
                 'flight_id'       => $id,
@@ -542,11 +563,11 @@ class UserController extends Controller
         $occupiedSeats1 = Flight::getOccupiedSeats($leg1_id);
         $occupiedSeats2 = Flight::getOccupiedSeats($leg2_id);
 
-        $settings = DB::table('globalSettings')->first();
+        $settings = GlobalSettings::pluck('setting_value', 'setting_key')->toArray();
         $multipliers = [
-            'first'    => $settings->first_class_multiplier ?? 5.0,
-            'business' => $settings->business_multiplier ?? 2.5,
-            'economy'  => $settings->economy_multiplier ?? 1.0,
+            'first'    => (float) ($settings['multiplier_first'] ?? 5.0),
+            'business' => (float) ($settings['multiplier_business'] ?? 2.5),
+            'economy'  => (float) ($settings['multiplier_economy'] ?? 1.0),
         ];
 
         $capacity1 = $leg1->aircraft->capacity ?? 180;
@@ -607,7 +628,7 @@ class UserController extends Controller
             return back()->with('error', 'One of your selected seats is already reserved. Please select available seats.');
         }
 
-        $settings = DB::table('globalSettings')->pluck('setting_value', 'setting_key');
+        $settings = GlobalSettings::pluck('setting_value', 'setting_key')->toArray();
         $mEconomy  = (float) ($settings['multiplier_economy'] ?? 1.0);
         $mBusiness = (float) ($settings['multiplier_business'] ?? 2.5);
         $mFirst    = (float) ($settings['multiplier_first'] ?? 5.0);
@@ -629,6 +650,15 @@ class UserController extends Controller
         $discountAmount = round(($subtotal * $discountPercent) / 100, 2);
 
         $finalPrice = max(0, $subtotal + $taxes + $serviceFee - $discountAmount);
+
+        $paymentMethod = $request->input('payment_method', 'Wallet');
+        $user = auth()->user();
+        if ($paymentMethod === 'Wallet' && $user) {
+            if (($user->credits ?? 0) < $finalPrice) {
+                return back()->with('error', 'Insufficient Wallet Credits (Available: ₹' . number_format($user->credits ?? 0, 2) . ', Required: ₹' . number_format($finalPrice, 2) . '). Please select Card or UPI.');
+            }
+            $user->decrement('credits', $finalPrice);
+        }
 
         $pnr = 'FX' . strtoupper(bin2hex(random_bytes(2)));
         $ticketNo = 'TK-' . rand(100000, 999999);
@@ -676,7 +706,7 @@ class UserController extends Controller
             'transaction_id' => 'TX-' . strtoupper(bin2hex(random_bytes(4))),
             'amount' => $finalPrice,
             'payment_date' => now(),
-            'payment_method' => 'Wallet / Online',
+            'payment_method' => $paymentMethod,
             'payment_status' => 'Paid',
             'refund_status' => 'None',
         ]);
@@ -762,6 +792,10 @@ class UserController extends Controller
             'layoverAirport'
         ])->findOrFail($id);
 
+        if ($booking->user_id !== auth()->id()) {
+            abort(403);
+        }
+
         return view('User.tickets', compact('booking'));
     }
 
@@ -772,6 +806,11 @@ class UserController extends Controller
             'secondFlight.departureAirport', 'secondFlight.arrivalAirport', 'secondFlight.aircraft',
             'layoverAirport'
         ])->findOrFail($id);
+
+        if ($booking->user_id !== auth()->id()) {
+            abort(403);
+        }
+
         return view('User.tickets', compact('booking'));
     }
 
@@ -845,11 +884,19 @@ class UserController extends Controller
 
     public function cancelBooking($id)
     {
-        $booking = Bookings::findOrFail($id);
+        $booking = Bookings::with('flight')->findOrFail($id);
         $user = auth()->user();
 
         if ($booking->user_id !== $user->id) {
             abort(403);
+        }
+
+        if ($booking->boarding_status === 'Cancelled') {
+            return back()->with('error', 'This booking has already been cancelled.');
+        }
+
+        if ($booking->flight && \Carbon\Carbon::parse($booking->flight->departure_time)->isPast()) {
+            return back()->with('error', 'Cannot cancel a flight that has already departed.');
         }
 
         $tier = strtolower($booking->fare_tier ?? 'value');
@@ -951,6 +998,9 @@ class UserController extends Controller
     public function markNotificationRead($id)
     {
         $notif = Notification::findOrFail($id);
+        if ($notif->user_id !== null && $notif->user_id !== auth()->id()) {
+            abort(403);
+        }
         $notif->update(['is_read' => true]);
 
         return back()->with('msg', 'Notification marked as read.');
@@ -1004,8 +1054,8 @@ class UserController extends Controller
         }
 
         $booking->update([
-            'checkin_status' => 'Checked-In',
-            'boarding_status' => 'Checked-In'
+            'checkin_status' => 'Checked-in',
+            'boarding_status' => $booking->boarding_status === 'Boarded' ? 'Boarded' : 'Confirmed',
         ]);
 
         Notification::create([

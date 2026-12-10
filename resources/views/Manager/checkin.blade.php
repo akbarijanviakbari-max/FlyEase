@@ -70,7 +70,8 @@
 
             <!-- Check-in & Boarding Triggers -->
             <div class="space-y-3 pt-4 border-t border-[#EFECE6]">
-                @if($passenger->checkin_status !== 'Checked-in')
+                @php $isPassengerCheckedIn = in_array(strtolower(str_replace('-', ' ', $passenger->checkin_status ?? '')), ['checked in']); @endphp
+                @if(!$isPassengerCheckedIn)
                     <!-- Perform Check-In Form -->
                     <form action="{{ route('manager.checkin.perform', $passenger->id) }}" method="POST" class="space-y-3">
                         @csrf
@@ -126,7 +127,7 @@
             <p class="text-[11px] text-[#7A7177] mb-4 uppercase text-center font-mono">Flight {{ $flight->flight_number }} • Total Rows: {{ $totalRows }}</p>
 
             <div class="bg-[#FAF8F5] p-5 rounded-2xl border border-[#E2DDD5] max-h-[380px] overflow-y-auto w-full max-w-sm space-y-2.5">
-                <div class="grid grid-cols-7 gap-2 text-center text-[10px] text-[#7A7177] uppercase font-bold">
+                <div class="grid grid-cols-8 gap-2 text-center text-[10px] text-[#7A7177] uppercase font-bold">
                     <div>Row</div>
                     <div>A</div>
                     <div>B</div>
@@ -138,7 +139,7 @@
                 </div>
 
                 @for($r = 1; $r <= $totalRows; $r++)
-                <div class="grid grid-cols-7 gap-2 items-center text-center">
+                <div class="grid grid-cols-8 gap-2 items-center text-center">
                     <div class="text-[10px] text-[#7A7177] font-bold font-mono">{{ $r }}</div>
                     
                     @foreach(['A', 'B', 'C'] as $col)

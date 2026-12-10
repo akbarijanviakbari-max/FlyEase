@@ -3,51 +3,44 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>403 — Flight Restricted</title>
+    <title>403 — Restricted Airspace | FlyEase</title>
     <script src="https://cdn.tailwindcss.com"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
     <style>
-        body { font-family: 'Plus Jakarta Sans', sans-serif; }
-        .glass-panel { 
-            background: rgba(15, 23, 42, 0.85); 
-            backdrop-filter: blur(20px); 
-            border: 1px solid rgba(255, 255, 255, 0.08); 
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: #F8F6F2;
+            color: #1E1118;
         }
-        .bg-ops { 
-            background: linear-gradient(rgba(2, 6, 23, 0.95), rgba(2, 6, 23, 0.95)), 
-            url('https://images.unsplash.com/photo-1542296332-2e4473faf563?q=80&w=2070'); 
-            background-size: cover; background-position: center; background-attachment: fixed;
+        .font-serif-luxury {
+            font-family: 'Cinzel', serif;
         }
     </style>
 </head>
-<body class="bg-ops min-h-screen text-slate-200 flex items-center justify-center p-6">
-    <div class="glass-panel max-w-lg w-full rounded-[2.5rem] p-10 text-center shadow-2xl border border-white/5 relative overflow-hidden">
-        <!-- Top alert detail -->
-        <div class="absolute -right-16 -top-16 w-32 h-32 bg-rose-500/10 rounded-full blur-3xl"></div>
-        <div class="absolute -left-16 -bottom-16 w-32 h-32 bg-cyan-500/10 rounded-full blur-3xl"></div>
-
-        <div class="mb-8 relative inline-block">
-            <div class="w-24 h-24 rounded-full bg-rose-500/10 border border-rose-500/20 flex items-center justify-center mx-auto text-rose-500 animate-pulse">
-                <i class="bi bi-shield-lock-fill text-5xl"></i>
-            </div>
-            <div class="absolute -top-1 -right-1 bg-rose-500 text-white rounded-full w-6 h-6 flex items-center justify-center text-[10px] font-bold">!</div>
+<body class="min-h-screen flex items-center justify-center p-6">
+    <div class="max-w-lg w-full bg-white rounded-3xl p-10 text-center shadow-[0_12px_40px_rgba(45,10,30,0.08)] border border-[#E8E2D9] relative overflow-hidden">
+        <div class="mb-6 inline-flex w-20 h-20 rounded-2xl bg-[#2D0A1E] border border-[#D4AF37]/40 items-center justify-center text-[#D4AF37] shadow-lg">
+            <i class="bi bi-shield-lock-fill text-4xl"></i>
         </div>
 
-        <h1 class="text-white text-8xl font-black italic tracking-tighter mb-4">403</h1>
-        <h2 class="text-xl font-bold uppercase tracking-widest text-slate-400 mb-6">Unauthorized Airspace</h2>
+        <h1 class="font-serif-luxury text-[#2D0A1E] text-7xl font-bold tracking-tight mb-2">403</h1>
+        <h2 class="text-sm font-bold uppercase tracking-[0.2em] text-[#DA291C] mb-4">Unauthorized Airspace</h2>
         
-        <p class="text-sm text-slate-400 mb-10 leading-relaxed">
-            Your credentials do not permit entry into this system module. Access to global administrative configurations has been halted by FlyEase Flight Security Control.
+        <p class="text-sm text-[#64585E] mb-8 leading-relaxed">
+            Your credentials do not permit entry into this restricted FlyEase module. Access has been halted by FlyEase Flight Security Control.
         </p>
 
-        <div class="space-y-4">
-            <a href="javascript:history.back()" class="block w-full text-center py-4 bg-white/5 border border-white/10 rounded-2xl text-[10px] font-black uppercase tracking-widest hover:bg-white/10 transition-all">
-                <i class="bi bi-arrow-left mr-2"></i> Go Back
+        <div class="space-y-3">
+            <a href="javascript:history.back()" class="block w-full text-center py-3.5 bg-[#2D0A1E] hover:bg-[#4A1030] text-white rounded-xl text-xs font-bold uppercase tracking-wider transition-all shadow-md">
+                <i class="bi bi-arrow-left mr-2 text-[#D4AF37]"></i> Return to Previous Page
+            </a>
+            <a href="{{ route('home') }}" class="block w-full text-center py-3 bg-[#F8F6F2] hover:bg-[#E8E2D9] text-[#1E1118] border border-[#E8E2D9] rounded-xl text-xs font-bold uppercase tracking-wider transition-all">
+                Go to Home Page
             </a>
             
-            <p class="text-[9px] uppercase tracking-widest font-black text-rose-500 italic mt-6">
-                INCIDENT HAS BEEN LOGGING TO COMMAND AUDIT LOG
+            <p class="text-[10px] uppercase tracking-widest font-bold text-[#64585E] pt-4">
+                Incident has been logged to command audit log
             </p>
         </div>
     </div>

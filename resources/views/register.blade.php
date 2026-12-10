@@ -174,7 +174,18 @@
                     </div>
                 @endif
 
-                <form action="{{ route('register.process') }}" method="POST" class="space-y-4">
+                @if($errors->any())
+                    <div class="bg-[#FEF2F2] text-[#991B1B] border border-[#FECACA] p-4 rounded-xl text-sm mb-6 space-y-1">
+                        @foreach($errors->all() as $err)
+                            <div class="flex items-center gap-2">
+                                <i class="bi bi-exclamation-circle-fill text-rose-600"></i>
+                                <span>{{ $err }}</span>
+                            </div>
+                        @endforeach
+                    </div>
+                @endif
+
+                <form action="{{ route('register.process') }}" method="POST" autocomplete="off" class="space-y-4">
                     @csrf
                     
                     <div>
@@ -184,8 +195,8 @@
                         <div class="relative">
                             <select name="user_type" required 
                                     class="w-full luxury-input px-4 py-3.5 rounded-xl text-sm font-medium appearance-none cursor-pointer">
-                                <option value="1">Traveler (Flying Returns Member)</option>
-                                <option value="2">Flight Operations Manager</option>
+                                <option value="1" {{ old('user_type', '1') == '1' ? 'selected' : '' }}>Traveler (Flying Returns Member)</option>
+                                <option value="2" {{ old('user_type') == '2' ? 'selected' : '' }}>Flight Operations Manager</option>
                             </select>
                             <i class="bi bi-chevron-down select-arrow text-xs"></i>
                         </div>
@@ -196,14 +207,16 @@
                             <label class="block text-xs font-bold text-[#1E1118] uppercase tracking-wider mb-2">
                                 Full Name
                             </label>
-                            <input type="text" name="name" placeholder="Captain Rajesh Sharma" required 
+                            <input type="text" name="name" value="{{ old('name') }}" placeholder="Captain Rajesh Sharma" required 
+                                   autocomplete="off"
                                    class="w-full luxury-input px-4 py-3.5 rounded-xl text-sm font-medium">
                         </div>
                         <div>
                             <label class="block text-xs font-bold text-[#1E1118] uppercase tracking-wider mb-2">
                                 Mobile Contact
                             </label>
-                            <input type="text" name="contact" placeholder="+91 98765 43210" required 
+                            <input type="text" name="contact" value="{{ old('contact') }}" placeholder="+91 98765 43210" required 
+                                   autocomplete="off"
                                    class="w-full luxury-input px-4 py-3.5 rounded-xl text-sm font-medium">
                         </div>
                     </div>
@@ -212,17 +225,40 @@
                         <label class="block text-xs font-bold text-[#1E1118] uppercase tracking-wider mb-2">
                             Email Address
                         </label>
-                        <input type="email" name="email" placeholder="rajesh.sharma@domain.com" required 
+                        <input type="email" name="email" value="{{ old('email') }}" placeholder="rajesh.sharma@domain.com" required 
+                               autocomplete="off" readonly onfocus="this.removeAttribute('readonly');"
                                class="w-full luxury-input px-4 py-3.5 rounded-xl text-sm font-medium">
                     </div>
 
                     <div>
                         <label class="block text-xs font-bold text-[#1E1118] uppercase tracking-wider mb-2">
-                            Create Password
+                            Create Password (min. 6 characters)
                         </label>
-                        <input type="password" name="password" placeholder="••••••••••••" required 
-                               class="w-full luxury-input px-4 py-3.5 rounded-xl text-sm font-medium">
+                        <div class="relative">
+                            <input type="password" name="password" id="register_password" minlength="6" placeholder="••••••••••••" required 
+                                   autocomplete="new-password" readonly onfocus="this.removeAttribute('readonly');"
+                                   class="w-full luxury-input px-4 pr-11 py-3.5 rounded-xl text-sm font-medium">
+                            <button type="button" onclick="togglePasswordVisibility('register_password', this)" aria-label="Toggle password visibility"
+                                    class="absolute inset-y-0 right-0 pr-4 flex items-center text-[#64585E] hover:text-[#2D0A1E] transition-colors cursor-pointer">
+                                <i class="bi bi-eye"></i>
+                            </button>
+                        </div>
                     </div>
+
+                    <script>
+                        function togglePasswordVisibility(inputId, btn) {
+                            const input = document.getElementById(inputId);
+                            const icon = btn ? btn.querySelector('i') : null;
+                            if (!input) return;
+                            if (input.type === 'password') {
+                                input.type = 'text';
+                                if (icon) { icon.classList.remove('bi-eye'); icon.classList.add('bi-eye-slash'); }
+                            } else {
+                                input.type = 'password';
+                                if (icon) { icon.classList.remove('bi-eye-slash'); icon.classList.add('bi-eye'); }
+                            }
+                        }
+                    </script>
 
                     <div class="pt-3">
                         <button type="submit" 

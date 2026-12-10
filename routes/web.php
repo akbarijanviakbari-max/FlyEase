@@ -24,6 +24,10 @@ Route::get('/login', [AuthController::class, 'login'])->name('login');
 Route::post('/login_process', [AuthController::class, 'loginProcess'])->name('login.process');
 Route::get('/register', [AuthController::class, 'register'])->name('register');
 Route::post('/register_process', [AuthController::class, 'registerProcess'])->name('register.process');
+Route::get('/forgot-password', [AuthController::class, 'forgotPassword'])->name('password.request');
+Route::post('/forgot-password', [AuthController::class, 'sendResetCode'])->name('password.email');
+Route::get('/reset-password', [AuthController::class, 'showResetForm'])->name('password.reset');
+Route::post('/reset-password', [AuthController::class, 'resetPassword'])->name('password.update');
 Route::match(['get', 'post'], '/logout', [AuthController::class, 'logout'])->name('logout');
 
 // Authenticated Routes
@@ -101,7 +105,7 @@ Route::middleware(['auth'])->group(function () {
         Route::post('/admin/flight/store', [AdminController::class, 'storeFlight'])->name('flight.store');
         Route::get('/admin/maintenance/create', [AdminController::class, 'createMaintenanceLog'])->name('maintenance.create');
         Route::post('/admin/maintenance/store', [AdminController::class, 'storeMaintenanceLog'])->name('maintenance.store');
-        Route::post('/admin-settings', [AdminController::class, 'updateSettings'])->name('admin.settings');
+        Route::post('/admin-settings', [AdminController::class, 'updateSettings'])->name('admin.settings.update');
         Route::post('/admin/managers/store', [AdminController::class, 'storeManager'])->name('admin.managers.store');
         Route::get('/admin/managers/{id}/edit', [AdminController::class, 'editManager'])->name('admin.editManager');
         Route::post('/admin/managers/{id}/update', [AdminController::class, 'updateManager'])->name('admin.updateManager');
